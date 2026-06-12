@@ -1,0 +1,602 @@
+# WBS6 - CI, Automation, and Reporting
+
+## 1. Context
+
+WBS6 turns the WBS5 validation contract into an executable automation layer.
+
+WBS5 defines the scenarios, metrics, baselines, and PASS / WARNING / FAIL
+rules. WBS6 defines how those checks are launched locally and in CI, how their
+outputs are collected, and how the final validation report is produced.
+
+This WBS does not add new sonar algorithms. It orchestrates the Matlab, Python,
+and C++ assets delivered by WBS2, WBS3, and WBS4.
+
+---
+
+## 2. Objective
+
+Build an automation workflow able to:
+
+- run the Matlab, Python, and C++ test suites
+- run the C++ correlation benchmark
+- collect unit, integration, benchmark, and regression outputs
+- aggregate metrics by WBS5 scenario ID
+- compare current outputs against baselines
+- classify results as PASS, WARNING, or FAIL
+- generate a readable validation report
+- preserve logs, metrics, and reports as artifacts
+
+---
+
+## 3. Scope
+
+### Included
+
+- local orchestration commands
+- CI workflow definition
+- Matlab test execution
+- Python test execution
+- C++ build and test execution
+- C++ benchmark execution
+- result collection
+- metric aggregation
+- baseline comparison policy
+- report generation policy
+- artifact publication policy
+
+### Excluded
+
+- new sonar processing features
+- new validation scenarios
+- new metric definitions
+- manual acceptance decision, which belongs to WBS7
+- external Jenkins server deployment
+- industrial qualification infrastructure
+
+---
+
+## 4. Assumptions
+
+- WBS5 is the authoritative validation contract.
+- Matlab may be available locally but may require a dedicated CI runner or
+  GitHub Matlab action.
+- Python validation can run with the package installed in editable mode.
+- C++ validation can run with CMake, CTest, and GoogleTest available.
+- Benchmark runtime comparisons are meaningful only on the same runner class.
+- CI must keep running logs even when a job fails.
+- Generated artifacts must remain small enough to store in the CI system.
+
+---
+
+## 5. Dependencies
+
+- [`wbs5_ivvq_sonar.txt`](./wbs5_ivvq_sonar.txt)
+- [`wbs2_matlab.txt`](./wbs2_matlab.txt)
+- [`wbs3_python.txt`](./wbs3_python.txt)
+- [`wbs4_cpp.txt`](./wbs4_cpp.txt)
+- Matlab test runner: `code/matlab/tests/wbs2_run_tests.m`
+- Python test runner: `code/python/tests/wbs3_run_tests.py`
+- C++ build system: `code/cpp/CMakeLists.txt`
+- C++ test target: `cmake --build code/cpp/build --target check`
+- C++ benchmark target: `ivvq_sonar_correlation_benchmark`
+- Existing Matlab workflow: `.github/workflows/matlab.yml`
+
+---
+
+## 6. Sub-WBS Breakdown
+
+### WBS6.1 - Local Orchestration Entry Points
+
+**Goal**
+Define the local commands that execute the validation workflow before CI is
+involved.
+
+**Tasks**
+- define the exact Matlab, Python, and C++ entry points
+- define one top-level local runner for the full workflow
+- define the output folder convention
+- define the exit-code behavior
+- document which commands require Matlab or a configured compiler toolchain
+
+**Deliverables**
+- local command list
+- top-level orchestration command
+- output folder convention
+- exit-code policy
+
+**Validation**
+- each command can be launched from the repository root
+- failing tests return a non-zero exit code
+- logs can be inspected after execution
+- the runner can execute a single language or the full suite
+- benchmark execution is explicitly opt-in or separately named
+
+**Reference Commands**
+
+| Layer | Command |
+|---|---|
+| Matlab tests | `matlab -batch "cd('code/matlab/tests'); wbs2_run_tests();"` |
+| Python tests | `cd code/python && python tests/wbs3_run_tests.py` |
+| Python pytest | `cd code/python && pytest` |
+| C++ configure | `cmake -S code/cpp -B code/cpp/build` |
+| C++ build | `cmake --build code/cpp/build` |
+| C++ tests | `cmake --build code/cpp/build --target check` |
+| C++ CTest | `ctest --test-dir code/cpp/build --output-on-failure` |
+| C++ benchmark | `code/cpp/build/ivvq_sonar_correlation_benchmark` |
+
+**Local Runner Policy**
+
+- `run-wbs6` or equivalent top-level wrapper should run the selected suites in
+  a predictable order.
+- default order: Python, C++, Matlab, then benchmark and reporting.
+- a fast path should exist for test-only execution without the benchmark.
+- benchmark execution should be explicit when runtime measurement is desired.
+- the runner should emit a machine-readable status summary alongside the logs.
+- the runner should stop on the first blocking failure unless a collect-all
+  mode is requested.
+
+---
+
+### WBS6.2 - CI Workflow Definition
+
+**Goal**
+Define the CI jobs that run the WBS6 workflow automatically.
+
+**Tasks**
+- define trigger conditions for validation changes
+- define language-specific jobs
+- define dependency order between jobs
+- define artifact upload behavior
+- define which failures block the pipeline
+- decide how the existing Matlab workflow and the new validation workflow
+  coexist
+
+**Deliverables**
+- CI workflow definition
+- CI job matrix
+- artifact upload policy
+- failure policy
+
+**Validation**
+- CI launches automatically on relevant changes
+- test failures are visible in the CI status
+- artifacts are uploaded even when a validation job fails
+- the workflow separates test jobs from report publication
+- the workflow can run without requiring every optional backend
+
+**Recommended Jobs**
+
+| Job | Purpose | Blocking |
+|---|---|---|
+| `python-tests` | run WBS3 package tests | yes |
+| `cpp-build-test` | configure, build, and run WBS4 tests | yes |
+| `cpp-benchmark` | run correlation backend benchmark | warning or blocking depending on policy |
+| `matlab-tests` | run WBS2 Matlab tests | yes when Matlab runner is available |
+| `collect-results` | gather logs and metrics | yes |
+| `report` | generate validation report | yes |
+
+**Workflow Policy**
+
+- keep the existing Matlab packaging workflow as a dedicated release-oriented
+  workflow.
+- add a separate validation workflow for WBS6 orchestration and reporting.
+- trigger the validation workflow on changes to `code/**`, `wbs/wbs5_*`,
+  `wbs/wbs6_*`, and the CI workflow files.
+- trigger the Matlab packaging workflow only when the Matlab package or its
+  packaging files change.
+- let the validation workflow fail on test failures, but treat the benchmark as
+  warning-only if that is the chosen policy for a given run.
+- upload artifacts after test execution and again after report generation if
+  the report is produced.
+
+**Trigger Examples**
+
+| Workflow | Trigger Scope |
+|---|---|
+| Validation workflow | `code/**`, `wbs/wbs5_*`, `wbs/wbs6_*`, `.github/workflows/**` |
+| Matlab packaging workflow | `code/matlab/**`, `wbs/wbs2_matlab.txt`, `.github/workflows/matlab.yml` |
+
+---
+
+### WBS6.3 - Result Collection
+
+**Goal**
+Collect raw outputs from Matlab, Python, C++, and benchmark runs.
+
+**Tasks**
+- capture stdout and stderr per command
+- store raw test logs
+- store benchmark outputs
+- store generated figures or data files when available
+- preserve command exit codes
+- keep a minimal machine-readable status summary per run
+
+**Deliverables**
+- raw log files
+- benchmark output files
+- command status summary
+
+**Validation**
+- every executed command has a stored log
+- every failing command has enough diagnostics for local reproduction
+- missing optional tools are reported explicitly
+- the result collection step can be run independently from the tests
+- the collected files can be used by the metric aggregation step without
+  reading source code
+
+**Artifact Layout**
+
+```text
+artifacts/
+  logs/
+    matlab-tests.log
+    python-tests.log
+    cpp-build.log
+    cpp-tests.log
+    cpp-benchmark.log
+  metrics/
+    metrics.json
+    benchmark.json
+  reports/
+    validation_report.md
+```
+
+**Collection Policy**
+
+- write one log file per command or job, not one shared log for the whole run.
+- store benchmark stdout in a dedicated benchmark artifact, because the C++
+  benchmark already prints peak ranges, timings, and numerical deltas.
+- keep the runner exit code in a small summary file or JSON status record.
+- preserve only the artifact volume required for validation and review; raw
+  signal dumps are optional unless a failure requires them.
+- name artifacts by job and scenario when possible so they can be matched back
+  to WBS5.
+
+**Status Record Shape**
+
+```json
+{
+  "job": "cpp-benchmark",
+  "status": "PASS",
+  "exit_code": 0,
+  "artifact": "artifacts/logs/cpp-benchmark.log"
+}
+```
+
+---
+
+### WBS6.4 - Metric Aggregation
+
+**Goal**
+Convert raw outputs into a common metric format aligned with WBS5.
+
+**Tasks**
+- map results to WBS5 scenario IDs
+- extract range, peak, phase, runtime, and backend metrics
+- normalize verdict fields
+- keep language and backend metadata
+- keep scenario-specific context such as seed, target count, and backend name
+- separate functional metrics from benchmark metrics
+- produce one aggregated file for the full run and one per job when useful
+
+**Deliverables**
+- aggregated metrics file
+- per-scenario result table
+- per-language result table
+- machine-readable aggregation summary
+
+**Validation**
+- each metric has a scenario ID
+- each metric has expected value, observed value, tolerance, and verdict
+- benchmark metrics are clearly separated from functional validation metrics
+- the aggregation output can be consumed by the comparison step without
+  re-running tests
+- the aggregation preserves the original source of each metric
+
+**Metric Record Shape**
+
+```json
+{
+  "scenario_id": "SCN-5.5-01",
+  "source": "python",
+  "language": "python",
+  "metric": "range_error_m",
+  "expected": 0.0,
+  "observed": 0.001,
+  "tolerance": "one_range_bin",
+  "verdict": "PASS"
+}
+```
+
+**Aggregation Rules**
+
+- one record per metric, not one record per file.
+- derive the record source from the job that produced the result, such as
+  `matlab`, `python`, `cpp`, or `cpp-benchmark`.
+- keep the scenario ID unchanged from WBS5 wherever possible.
+- if a scenario has multiple relevant measurements, store each one as a
+  separate metric record instead of collapsing them into a single value.
+- benchmark runtimes, speedups, and numerical deltas belong in a separate
+  benchmark namespace from the functional validation metrics.
+- if a command produces no metrics but does produce a status, record the status
+  explicitly so the report can show the gap.
+
+**Aggregation Outputs**
+
+```text
+artifacts/metrics/metrics.json
+artifacts/metrics/benchmark.json
+artifacts/metrics/status.json
+```
+
+---
+
+### WBS6.5 - Baseline Comparison Execution
+
+**Goal**
+Compare current metrics and protected outputs against the WBS5 baselines.
+
+**Tasks**
+- load the baseline matching each scenario ID
+- compare current metrics to expected values
+- compare physical outputs when a direct metric is not enough
+- compute delta values
+- apply WBS5.6 decision rules
+- report missing or stale baselines
+- keep benchmark comparisons separate from functional comparisons
+
+**Deliverables**
+- baseline comparison report
+- baseline diff artifact
+- final verdict table
+- comparison status summary
+
+**Validation**
+- unchanged known-good outputs resolve to PASS
+- deliberate numerical drift is detected
+- missing baselines are visible and do not silently pass
+- the comparison result preserves the scenario ID, source, and metric name
+- the comparison step does not rewrite the baseline itself
+
+**Comparison Inputs**
+
+- aggregated metrics file from WBS6.4
+- protected baseline file from WBS5.7
+- scenario metadata from WBS5.5
+- decision rules from WBS5.6
+
+**Comparison Rules**
+
+- compare only records that share the same scenario ID.
+- compare only the same language or backend when the scenario requires it.
+- use the WBS5 tolerance value for the verdict whenever it is available.
+- if the baseline is missing, emit a visible comparison failure or warning
+  rather than inventing a default.
+- if a metric is benchmark-only, keep it in the benchmark comparison path and do
+  not mix it with functional validation metrics.
+- if the comparison produces a warning, preserve the raw delta for reporting.
+
+**Comparison Outputs**
+
+```text
+artifacts/metrics/comparison.json
+artifacts/metrics/verdicts.json
+artifacts/metrics/baseline_diff.json
+```
+
+---
+
+### WBS6.6 - Report Generation
+
+**Goal**
+Generate the human-readable validation report defined by WBS5.9.
+
+**Tasks**
+- render the required WBS5.9 sections
+- render the execution context and runner identity
+- render the scenario result table with expected, observed, tolerance, and
+  verdict
+- render unit, integration, baseline, and benchmark summaries separately
+- render open issues or blocked items when present
+- render the artifact index with file links or paths
+- keep PASS, WARNING, and FAIL visibly distinct
+- preserve failed scenarios in the final report
+- emit both a human-readable report and an optional machine-readable summary
+
+**Deliverables**
+- `artifacts/reports/validation_report.md`
+- optional machine-readable report file
+- report index or summary artifact
+
+**Validation**
+- report can be read without opening source code
+- report links each result to a scenario ID and verdict
+- report keeps WARNING separate from FAIL
+- the report includes all required WBS5.9 sections
+- the report remains useful even when some scenarios fail
+- the report can be regenerated from the collected artifacts
+
+**Report Inputs**
+
+- aggregated metrics from WBS6.4
+- baseline comparison results from WBS6.5
+- execution context from WBS6.1 and WBS6.2
+- raw logs and benchmark outputs from WBS6.3
+
+**Report Structure**
+
+| Section | Content |
+|---|---|
+| Executive summary | overall status and short decision statement |
+| Execution context | commit, runner, versions, date, job status |
+| Scenario results | per-scenario expected vs observed vs verdict |
+| Unit summary | test pass/fail summary by language |
+| Integration summary | cross-language scenario outcomes |
+| Baseline summary | diffs and comparison status |
+| Benchmark summary | runtime, speedup, and numerical deltas |
+| Artifact index | links to logs, metrics, and report files |
+| Open items | missing baselines, warnings, or blocked jobs |
+
+**Report Rules**
+
+- keep functional validation results separate from benchmark results.
+- do not hide warnings inside a generic success summary.
+- do not collapse different scenarios into one aggregate score.
+- make the scenario ID the primary key for traceability.
+- if a job is missing, report the gap explicitly instead of omitting the
+  section.
+- if a machine-readable summary is produced, keep it synchronized with the
+  human-readable report.
+
+---
+
+### WBS6.7 - Artifact Publication
+
+**Goal**
+Preserve outputs from the validation workflow.
+
+**Tasks**
+- define artifact naming
+- define retention duration
+- upload logs, metrics, reports, and selected plots
+- publish failed-run diagnostics
+- keep benchmark outputs and comparison diffs available for review
+- distinguish transient local artifacts from CI-published artifacts
+
+**Deliverables**
+- CI artifact set
+- retained local artifact folder
+- artifact index in the validation report
+- artifact naming policy
+- artifact retention policy
+
+**Validation**
+- artifacts are available after successful runs
+- artifacts are still available after failing runs
+- artifact names are stable enough for WBS7 review
+- the publication policy keeps the logs, metrics, and report together for the
+  same run
+- failed benchmark runs still preserve the benchmark log and diff outputs
+
+**Publication Rules**
+
+- publish the logs, metric files, comparison files, and report together under a
+  single run identifier.
+- keep benchmark stdout and benchmark comparison diffs even when the benchmark
+  is only warning-level.
+- if a run fails before the report is generated, publish the raw logs and the
+  partial status summary anyway.
+- keep the artifact naming stable enough that WBS7 can reference the exact run.
+- use a retention policy that preserves recent validation runs long enough for
+  review and regression investigation.
+
+**Artifact Naming Examples**
+
+| Artifact | Example Name |
+|---|---|
+| Logs bundle | `ivvq-scope-2026-06-11-logs.zip` |
+| Metrics bundle | `ivvq-scope-2026-06-11-metrics.json` |
+| Comparison diff | `ivvq-scope-2026-06-11-comparison.json` |
+| Validation report | `ivvq-scope-2026-06-11-validation_report.md` |
+
+**Retention Policy**
+
+- keep at least the latest successful validation artifact set.
+- keep failed validation artifacts long enough for root-cause analysis.
+- allow shorter retention for large raw outputs that are not needed for audit.
+- do not delete the human-readable report before the corresponding metrics and
+  comparison files.
+
+---
+
+### WBS6.8 - Implementation Of Automation Scripts
+
+**Goal**
+Implement the scripts and workflow files that execute the WBS6 automation
+contract in practice.
+
+**Tasks**
+- implement the local runner that launches Matlab, Python, and C++ validation
+  commands
+- implement the CI workflow file that runs the validation pipeline
+- implement the metric collection and aggregation scripts
+- implement the baseline comparison script
+- implement the report generation step
+- implement the artifact packaging and publication step
+- keep the implementation thin and deterministic, with no sonar algorithm
+  changes
+
+**Deliverables**
+- `scripts/wbs6_runner.py`
+- `.github/workflows/validation.yml`
+- generated logs under `artifacts/logs/`
+- generated status summary under `artifacts/metrics/status.json`
+- generated validation report under `artifacts/reports/validation_report.md`
+
+**Validation**
+- the scripts run the full validation flow end to end
+- the implementation can reproduce the WBS5 scenario IDs in its outputs
+- the implementation preserves logs, metrics, comparison results, and report
+  artifacts
+- the implementation does not alter the sonar processing results themselves
+- the runner can be invoked locally without a CI environment
+
+**Implementation Notes**
+
+- prefer small scripts that reuse the existing Matlab, Python, and C++ entry
+  points rather than duplicating validation logic.
+- keep the orchestration layer explicit about which step failed and why.
+- make the generated artifacts easy to inspect manually when a run fails.
+- treat the benchmark as a separately named execution path so it does not
+  pollute the validation results.
+
+---
+
+## 7. Metrics
+
+| Metric | Target |
+|---|---|
+| Local command coverage | Matlab, Python, C++, and benchmark commands documented |
+| CI job coverage | Python, C++, benchmark, result collection, and report jobs defined |
+| Test execution status | required test suites return PASS |
+| Metric aggregation completeness | every executed scenario has at least one metric record |
+| Baseline comparison completeness | every protected output has a comparison status |
+| Report generation | validation report generated for each run |
+| Artifact availability | logs, metrics, benchmark output, and report retained |
+
+---
+
+## 8. Risks / Open Questions
+
+- Matlab CI execution may depend on license and runner availability.
+- Runtime benchmark thresholds may need per-runner calibration.
+- Baselines do not exist yet as concrete files.
+- Existing examples may need small wrappers to emit structured metrics.
+- CI artifacts can grow if raw signals or figures are retained without limits.
+
+---
+
+## 9. Deliverables
+
+- refined CI and reporting WBS
+- local orchestration command list
+- CI workflow definition
+- result collection layout
+- metric aggregation schema
+- baseline comparison policy
+- validation report format
+- artifact publication policy
+
+---
+
+## 10. Exit Criteria
+
+WBS complete when:
+
+- local execution commands are defined for Matlab, Python, C++, and benchmark
+- CI jobs are specified with blocking behavior and artifacts
+- raw result collection is specified
+- metric aggregation is specified with scenario traceability
+- baseline comparison behavior is specified
+- report generation is specified
+- artifact publication is specified

@@ -1,0 +1,50 @@
+name: Matlab WBS2
+
+on:
+  push:
+    paths:
+      - 'code/matlab/**'
+      - 'wbs/wbs2_matlab.txt'
+      - '.github/workflows/matlab.yml'
+  pull_request:
+    paths:
+      - 'code/matlab/**'
+      - 'wbs/wbs2_matlab.txt'
+      - '.github/workflows/matlab.yml'
+
+jobs:
+  wbs2-matlab:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up MATLAB
+        uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2023b
+
+      - name: Run WBS2 tests
+        uses: matlab-actions/run-command@v2
+        with:
+          command: >
+            root = fullfile(getenv('GITHUB_WORKSPACE'), 'code', 'matlab');
+            cd(root);
+            setup_ivvq_sonar(root);
+            cd(fullfile(root, 'tests'));
+            wbs2_run_tests();
+
+      - name: Build Matlab toolbox artifact
+        uses: matlab-actions/run-command@v2
+        with:
+          command: >
+            root = fullfile(getenv('GITHUB_WORKSPACE'), 'code', 'matlab');
+            cd(root);
+            package_ivvq_sonar_toolbox();
+
+      - name: Upload toolbox artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ivvq_sonar-matlab-toolbox
+          path: code/matlab/dist/ivvq_sonar.mltbx

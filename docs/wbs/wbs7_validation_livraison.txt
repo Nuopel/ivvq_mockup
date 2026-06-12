@@ -1,0 +1,210 @@
+# WBS7 - Validation Finale Et Livraison
+
+## 1. Context
+
+WBS7 closes the IVVQ sonar demonstrator. It consumes the validation contract
+defined in WBS5 and the automation/reporting layer implemented in WBS6 to
+produce the final acceptance view of the project.
+
+This WBS exists to freeze the validated scope, review the evidence, resolve
+remaining anomalies if any, and package the delivery dossier.
+
+---
+
+## 2. Objective
+
+Build a validation and delivery workflow able to:
+
+- execute the final validation campaign end to end
+- review the observed results against the WBS5 expectations
+- consolidate open anomalies and their dispositions
+- freeze the delivered scope and supporting evidence
+- prepare the delivery dossier and validation summary
+- provide the final acceptance statement for the demonstrator
+
+---
+
+## 3. Scope
+
+### Included
+
+- final validation review
+- consolidation of PASS / WARNING / FAIL evidence
+- review of the WBS6 reports and artifacts
+- anomaly disposition and closure tracking
+- delivery dossier preparation
+- final validation summary preparation
+- scope freeze for the delivered demonstrator
+
+### Excluded
+
+- new sonar algorithm development
+- new scenario definition
+- new automation implementation
+- new baseline creation policy
+- CI workflow implementation, which belongs to WBS6
+- project post-delivery maintenance
+
+---
+
+## 4. Assumptions
+
+- WBS5 is the acceptance contract.
+- WBS6 already produces logs, metrics, comparison outputs, and reports.
+- The validation results observed in WBS6 are the inputs to WBS7.
+- Any final anomaly must be traceable to a scenario, metric, or artifact.
+- Delivery approval is based on evidence, not on new development.
+
+---
+
+## 5. Dependencies
+
+- [`wbs5_ivvq_sonar.txt`](./wbs5_ivvq_sonar.txt)
+- [`wbs6_ci_reporting.txt`](./wbs6_ci_reporting.txt)
+- validation report artifacts produced by WBS6
+- aggregated metrics and comparison outputs from WBS6
+- repository source tree and release artifacts
+
+---
+
+## 6. Sub-WBS Breakdown
+
+### WBS7.1 - Final Validation Campaign Review
+
+**Goal**
+Review the final validation campaign results and confirm the scope is covered.
+
+**Tasks**
+- inspect the WBS6 validation report
+- review the scenario-level PASS / WARNING / FAIL outcomes
+- confirm the cross-language reference scenario is stable
+- confirm the benchmark results are available and isolated from functional
+  validation
+
+**Deliverables**
+- final validation review note
+- scenario coverage summary
+- result consolidation sheet
+- [`artifacts/delivery/final_validation_review.md`](../artifacts/delivery/final_validation_review.md)
+
+**Validation**
+- all required WBS5 scenarios are represented in the evidence set
+- the review identifies any unresolved blockers or warnings
+- the review distinguishes validation results from benchmark results
+
+---
+
+### WBS7.2 - Anomaly Consolidation And Closure
+
+**Goal**
+Consolidate anomalies, warnings, and open items into an explicit closure view.
+
+**Tasks**
+- list unresolved deviations from expected results
+- assign a disposition to each anomaly
+- confirm which warnings are acceptable for delivery
+- identify any remaining blockers to closure
+
+**Deliverables**
+- anomaly register
+- closure disposition list
+- blocker summary
+- [`artifacts/delivery/anomaly_register.md`](../artifacts/delivery/anomaly_register.md)
+
+**Validation**
+- each anomaly has a clear owner or disposition
+- no blocker remains hidden in the final summary
+- the closure view links back to the relevant scenario and metric
+
+---
+
+### WBS7.3 - Delivery Dossier Preparation
+
+**Goal**
+Prepare the final delivery package for the demonstrator.
+
+**Tasks**
+- collect the final report and supporting logs
+- collect the relevant example outputs and benchmark evidence
+- collect the project README and installation notes
+- package the artifacts needed for handover or archival
+
+**Deliverables**
+- delivery dossier
+- evidence bundle
+- final README index
+- [`artifacts/delivery/delivery_dossier.md`](../artifacts/delivery/delivery_dossier.md)
+
+**Validation**
+- the dossier can be reviewed without re-running the validation flow
+- the dossier includes the report, logs, and reference artifacts
+- the dossier is traceable to the final validation campaign
+
+---
+
+### WBS7.4 - Acceptance Statement
+
+**Goal**
+Write the final acceptance position for the IVVQ sonar demonstrator.
+
+**Tasks**
+- summarize the validated scope
+- summarize the remaining limitations, if any
+- state the delivery position clearly
+- reference the supporting evidence set
+
+**Deliverables**
+- acceptance statement
+- scope freeze note
+- final sign-off input
+- [`artifacts/delivery/acceptance_statement.md`](../artifacts/delivery/acceptance_statement.md)
+
+**Validation**
+- the acceptance statement is consistent with the recorded evidence
+- the delivery position is explicit and unambiguous
+- the scope freeze matches the delivered artifacts
+
+---
+
+## 7. Metrics
+
+| Metric | Target |
+|---|---|
+| Scenario coverage | all WBS5 scenarios represented in the final evidence set |
+| Report completeness | WBS6 report and supporting artifacts available |
+| Anomaly closure | each anomaly has a disposition |
+| Delivery completeness | report, logs, and evidence bundle present |
+| Acceptance clarity | final acceptance statement explicit |
+
+---
+
+## 8. Risks / Open Questions
+
+- A late anomaly may require a scope decision rather than a code change.
+- Delivery packaging may need an agreed folder structure for archival.
+- The final acceptance may distinguish between validation success and project
+  transfer conditions.
+- Benchmark evidence must not be mistaken for functional validation evidence.
+
+---
+
+## 9. Deliverables
+
+- final validation review note
+- anomaly register
+- delivery dossier
+- evidence bundle
+- acceptance statement
+- scope freeze note
+
+---
+
+## 10. Exit Criteria
+
+WBS complete when:
+
+- the final validation evidence is reviewed
+- open anomalies are either closed or explicitly accepted
+- the delivery dossier is assembled
+- the acceptance statement is written
+- the demonstrator scope is frozen for handover or archival

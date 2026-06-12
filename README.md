@@ -9,6 +9,8 @@ The project focuses on a small, physically meaningful chain:
 chirp generation -> delayed echo -> matched filtering -> range estimate
 ```
 
+![](./docs/img/2026-06-12-14-29-29-image.png)
+
 ## Overview
 
 The delivered scope is intentionally small:
@@ -148,7 +150,6 @@ The runner writes logs, metrics, and a validation report under `artifacts/`.
 - operational ocean propagation modeling
 - array processing and SAS variants
 - production-grade CI infrastructure beyond the demonstrator scope
-- future UI or JUCE integration, unless added later as a separate layer
 
 ## Why This Exists
 
@@ -163,5 +164,3 @@ languages and later automated in CI.
   and backend speed ratios
 - a sturdier CI story for Matlab on GitHub Actions; the local runner already
   works, but GitHub execution depends on the available Matlab setup
-- a future v2 demonstrator with better scenarios, more realistic noise, more
-  backend comparisons, and clearer reporting

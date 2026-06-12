@@ -1,0 +1,423 @@
+# WBS4 - Socle C++
+
+## 1. Context
+
+WBS4 defines the C++ part of the IVVQ demonstrator.
+
+It consumes the WBS1 output and mirrors the WBS3 Python reference chain. The
+C++ block is not intended to replace Python for exploration. Its role is to
+provide a lower-level implementation baseline with explicit interfaces,
+compiled tests, and deterministic behavior.
+
+The C++ block should follow the same minimal sonar chain already implemented
+in Python:
+
+```text
+chirp generation -> delayed echo -> matched filtering -> range estimate
+```
+
+---
+
+## 2. Objective
+
+Build a minimal C++ library able to:
+
+- expose a clean public API through headers
+- implement the core sonar reference utilities
+- generate the reference LFM chirp
+- simulate a simple free-field delayed echo
+- apply matched filtering / pulse compression
+- estimate target range from the compressed peak
+- run focused C++ unit tests
+- provide a CMake baseline that can be reused by CI
+
+---
+
+## 3. Scope
+
+### Included
+
+- C++ project structure
+- public headers and source implementation
+- CMake build configuration
+- minimal signal-processing utilities
+- LFM chirp generation
+- simple monostatic echo simulation
+- matched filtering / range compression
+- unit tests
+- small runnable examples
+- README / usage note
+
+### Excluded
+
+- complete operational sonar simulator
+- array processing
+- SAS / interferometric SAS
+- realistic ocean propagation
+- large datasets
+- GUI or visualization framework
+- industrial qualification package
+- aggressive performance optimization
+
+---
+
+## 4. Assumptions
+
+- The WBS1 minimal sonar chain is the reference scenario.
+- WBS3 Python is the behavioral reference for the C++ implementation.
+- Simulated data is enough for this WBS.
+- The first implementation starts from a small library under `code/cpp/`.
+- Tests should validate deterministic behavior, not reproduce large external
+  datasets.
+- The C++ package should remain compatible with later WBS5 validation and
+  WBS6 CI/reporting.
+- The initial numerical implementation can use the C++ standard library only
+  unless an external dependency is clearly justified.
+
+---
+
+## 5. Dependencies
+
+- [`wbs1_output.txt`](./wbs1_output.txt)
+- [`wbs3_python.txt`](./wbs3_python.txt)
+- WBS3 Python implementation as the behavior reference
+- C++17 or newer compiler baseline
+- CMake for build configuration
+- Debian `libgtest-dev` / GoogleTest
+- optional CI integration from WBS6
+
+---
+
+## 6. Sub-WBS Breakdown
+
+### WBS4.1 - C++ Project Structure
+
+**Goal**
+Create a clean C++ project layout that can be built, tested, and reused.
+
+**Tasks**
+- define the target project folder under `code/cpp/`
+- separate public headers, source files, tests, examples, and documentation
+- define a small namespace such as `ivvq_sonar`
+- provide a minimal CMake entry point
+- avoid hardcoded absolute paths in normal use
+
+**Deliverables**
+- `include/` folder
+- `src/` folder
+- `tests/` folder
+- `examples/` folder
+- package README
+- initial namespace and public API surface
+
+**Validation**
+- the project configures with CMake
+- a minimal target can be compiled
+- folder roles are understandable from the README
+
+---
+
+### WBS4.2 - Build Configuration
+
+**Goal**
+Define the minimal C++ build configuration for local development and CI.
+
+**Tasks**
+- define CMake project name, language standard, and targets
+- expose a library target for the runtime code
+- expose executable targets for examples
+- expose test targets
+- keep warning options and build flags explicit
+
+**Deliverables**
+- `CMakeLists.txt`
+- `ivvq_sonar` library target
+- `ivvq_sonar_smoke_example` example target
+- `ivvq_sonar_smoke_test` test target
+- build instructions
+
+**Validation**
+- `cmake -S . -B build` works
+- `cmake --build build` works
+- the library target can be linked by tests and examples
+- `ctest --test-dir build --output-on-failure` passes
+
+---
+
+### WBS4.3 - Signal Utilities
+
+**Goal**
+Provide small reusable utilities used by the sonar reference chain.
+
+**Tasks**
+- implement signal normalization helpers
+- keep 1-D vector conventions explicit
+- handle zero-signal and edge cases deterministically
+- provide the minimal public utility API used by the library
+
+**Deliverables**
+- `include/ivvq_sonar/signal_utils.hpp`
+- `src/signal_utils.cpp`
+- `tests/signal_utils_test.cpp`
+- `normalize_signal`
+
+**Validation**
+- utilities preserve expected vector length
+- zero-signal behavior is deterministic
+- unit tests cover the utility module
+- the utility rejects an empty signal deterministically
+
+---
+
+### WBS4.4 - Chirp Generation
+
+**Goal**
+Implement the transmitted LFM pulse used by the WBS1 reference chain.
+
+**Tasks**
+- define signal parameter conventions
+- implement a signal-parameter structure with derived quantities
+- implement real passband and complex baseband LFM generation if needed
+- return waveform and time axis
+- support a minimal rectangular / Hann windowing option
+- align naming with WBS3 concepts where practical
+
+**Deliverables**
+- `include/ivvq_sonar/signal_parameters.hpp`
+- `include/ivvq_sonar/chirp.hpp`
+- `src/signal_parameters.cpp`
+- `src/chirp.cpp`
+- `tests/chirp_test.cpp`
+- `examples/chirp_example.cpp`
+- signal parameter structure
+- LFM chirp result structures
+- chirp generation functions
+- window helper
+- unit tests for chirp conventions
+- example showing the generated pulse quantities
+
+**Validation**
+- generated length matches `duration * sample_rate`
+- frequency sweep is consistent with the requested bandwidth
+- rectangular window preserves unit amplitude
+- Hann window tapers the edges to zero
+- passband generation rejects Nyquist violations
+- unit tests and example run successfully
+
+---
+
+### WBS4.5 - Echo Simulation
+
+**Goal**
+Generate a simple delayed echo for the monostatic free-field reference case.
+
+**Tasks**
+- define position and point-target structures
+- compute target range from geometry
+- compute two-way delay from range
+- delay the transmitted chirp on the nearest sample
+- apply reflectivity and simple spreading behavior
+- optionally add deterministic white noise
+
+**Deliverables**
+- `include/ivvq_sonar/geometry.hpp`
+- `include/ivvq_sonar/propagation.hpp`
+- `src/geometry.cpp`
+- `src/propagation.cpp`
+- `tests/echo_test.cpp`
+- `examples/echo_example.cpp`
+- geometry helpers
+- propagation helpers
+- echo simulation result structure
+- single-target and multi-target example
+- unit tests
+
+**Validation**
+- delay matches `2R / c`
+- delayed pulse appears at the expected sample
+- amplitude behavior is documented and reproducible
+- deterministic noise can be reproduced with a seeded RNG
+- multi-target deterministic example runs successfully
+
+---
+
+### WBS4.6 - Matched Filtering And Range Estimate
+
+**Goal**
+Compress the received echo and estimate range from the main peak.
+
+**Tasks**
+- implement matched filtering / correlation
+- build delay and range axes
+- keep the non-negative delay side of the correlation
+- detect the strongest peak
+- convert peak delay to range
+- keep the clean reference case deterministic
+
+**Deliverables**
+- `include/ivvq_sonar/processing.hpp`
+- `src/processing.cpp`
+- `tests/processing_test.cpp`
+- `examples/range_example.cpp`
+- matched-filter helper
+- range compression result structure
+- range detection result structure
+- strongest-peak detection helper
+- example showing raw echo and compressed profile
+- unit tests
+- supplementary real passband to IQ/baseband bridge example
+
+**Validation**
+- compressed peak appears near the expected target range
+- clean range error is below one range bin
+- result is stable for a small deterministic noise case
+- thresholding can mark a profile as not detected
+- the range example and processing tests run successfully
+- the range example is aligned with the cross-language `20 m` reference scene
+- the backend benchmark remains separate from the validation example
+
+---
+
+### WBS4.7 - C++ Unit Tests
+
+**Goal**
+Provide a focused C++ test suite for the reference library.
+
+**Tasks**
+- test library build and linkage
+- test signal utility edge cases
+- test chirp length and conventions
+- test delay calculation
+- test matched-filter peak location
+- provide one consolidated test command
+
+**Deliverables**
+- C++ test files
+- test target in CMake
+- consolidated `check` target
+- test runner command documented in README
+- deterministic test data or fixtures
+- GoogleTest-style `TEST(...)` coverage
+
+**Validation**
+- CTest or the selected test runner passes locally
+- tests are deterministic
+- tests cover the core reference chain
+- the consolidated runner executes the full suite from a clean checkout
+- the C++ tests use GoogleTest-style assertions and registration
+
+---
+
+### WBS4.8 - Examples And Documentation
+
+**Goal**
+Provide readable C++ examples that explain the reference chain without turning
+the C++ layer into a large application.
+
+**Tasks**
+- create one example per main chain step or one compact chain example
+- print aim, parameters, and key results
+- keep examples console-oriented
+- document build, tests, and example execution
+- keep the package README as the main installation and architecture entry point
+
+**Deliverables**
+- C++ examples
+- examples README
+- package README
+- short usage snippets
+- supplementary real passband to IQ/baseband bridge example
+- optional generated text output
+
+**Validation**
+- examples build from a clean checkout
+- examples run without hidden local state
+- README gives enough information to configure, build, test, and run the package
+- example documentation clearly describes what each example demonstrates
+- the range example explicitly documents the real-to-IQ bridge path
+
+---
+
+### WBS4.9 - Correlation Backends And Benchmark
+
+**Goal**
+Compare classical matched-filter implementations on a fixed sonar scene in
+terms of speed and numerical accuracy.
+
+**Tasks**
+- keep the direct time-domain correlation as the reference baseline
+- implement an optimized time-domain backend
+- implement an FFT-based correlation backend
+- compare runtime and peak metrics on a fixed configuration
+- report numerical differences versus the direct baseline
+
+**Deliverables**
+- backend selection in `processing.hpp`
+- optimized time-domain correlation path
+- FFT-based correlation path
+- correlation comparison test
+- benchmark example
+- README and example documentation updates
+- GoogleTest-based test cases
+
+**Validation**
+- all backends return consistent peak ranges on the same scene
+- numerical differences remain small versus the direct baseline
+- benchmark example reports runtime and accuracy metrics
+- backend comparison test passes locally
+- CMake finds the Debian `libgtest-dev` package
+- the test suite uses GoogleTest-style `TEST(...)` cases
+
+---
+
+## 7. Metrics
+
+| Metric | Target |
+|---|---|
+| CMake configure | PASS |
+| CMake build | PASS |
+| Unit test suite | PASS |
+| Chirp length error | 0 sample |
+| Clean range error | < 1 range bin |
+| Example reproducibility | PASS |
+| Runtime | small enough for local and CI execution |
+
+---
+
+## 8. Risks / Open Questions
+
+- The C++ implementation may drift from the Python reference if names and test
+  scenarios are not aligned.
+- Complex baseband support may add complexity if the first C++ pass only needs
+  real passband signals.
+- Pulling a large numerical dependency too early would make the template harder
+  to reuse.
+- GoogleTest availability depends on the Debian `libgtest-dev` package being
+  installed on the build machine.
+- Floating-point tolerances must be explicit to avoid fragile tests.
+
+---
+
+## 9. Deliverables
+
+- C++ library source code
+- public headers
+- CMake build configuration
+- unit tests
+- runnable examples
+- package README
+- CI-compatible test command
+
+---
+
+## 10. Exit Criteria
+
+WBS complete when:
+
+- the C++ project configures and builds from a clean checkout
+- the library target links into tests and examples
+- the minimal sonar reference chain is implemented or clearly staged
+- unit tests pass
+- examples run correctly
+- the README explains build, tests, examples, architecture, and scope
+- the C++ output can be reused by WBS5 validation and WBS6 CI/reporting

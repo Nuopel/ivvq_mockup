@@ -1,0 +1,37 @@
+Oui. L’idée peut devenir un mini-dossier “IVVQ / test / CI” avec des briques prêtes.
+
+## Structure
+
+```text
+wbs/
+├── wbs0_gen.txt
+├── wbs1_pilotage.txt
+├── wbs2_matlab.txt
+├── wbs3_python.txt
+├── wbs4_cpp.txt
+├── wbs5_ivvq_sonar.txt
+├── wbs6_ci_reporting.txt
+└── wbs7_validation_livraison.txt
+```
+
+## WBS maître
+
+```text
+1.0 Pilotage et cadrage
+2.0 Socle Matlab
+3.0 Socle Python
+4.0 Socle C++
+5.0 IVVQ sonar
+6.0 CI / automatisation / reporting
+7.0 Validation finale et livraison
+```
+
+## Fichiers détaillés
+
+- [`wbs1_pilotage.txt`](./wbs1_pilotage.txt)
+- [`wbs2_matlab.txt`](./wbs2_matlab.txt)
+- [`wbs3_python.txt`](./wbs3_python.txt)
+- [`wbs4_cpp.txt`](./wbs4_cpp.txt)
+- [`wbs5_ivvq_sonar.txt`](./wbs5_ivvq_sonar.txt)
+- [`wbs6_ci_reporting.txt`](./wbs6_ci_reporting.txt)
+- [`wbs7_validation_livraison.txt`](./wbs7_validation_livraison.txt)

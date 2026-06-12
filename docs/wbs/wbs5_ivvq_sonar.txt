@@ -1,0 +1,789 @@
+# WBS5 - IVVQ Sonar
+
+## 1. Context
+
+WBS5 defines the IVVQ strategy for the minimal sonar reference chain.
+
+It consumes the WBS1 output and uses the technical implementations from WBS2,
+WBS3, and WBS4 as validation inputs. The goal is not to create a new sonar
+implementation here. The goal is to define how the existing Matlab, Python, and
+C++ blocks are validated, compared, and protected against regression.
+
+The reference chain remains:
+
+```text
+chirp generation -> delayed echo -> matched filtering -> range estimate
+```
+
+---
+
+## 2. Objective
+
+Build a sonar IVVQ workflow able to:
+
+- validate the minimal echo-sounder scenario end to end
+- define reference scenarios and expected outputs
+- compare Matlab, Python, and C++ results where relevant
+- define unit, integration, non-regression, and performance checks
+- define PASS / WARNING / FAIL criteria for sonar validation
+- produce outputs that WBS6 can automate and WBS7 can use for final acceptance
+
+---
+
+## 3. Scope
+
+### Included
+
+- validation of the minimal monostatic free-field sonar chain
+- chirp generation validation
+- echo simulation validation
+- matched-filter / pulse-compression validation
+- peak-based range-estimation validation
+- nominal, noisy, and multi-target scenarios
+- cross-language consistency checks where practical
+- correlation backend comparison for the C++ implementation
+- non-regression baseline definition
+- validation metrics and decision rules
+- validation report content definition
+
+### Excluded
+
+- new Matlab, Python, or C++ feature implementation
+- complete operational sonar qualification
+- array processing validation
+- SAS / interferometric SAS validation
+- realistic ocean propagation validation
+- GUI validation
+- large dataset qualification
+- CI runner implementation, which belongs to WBS6
+- final delivery acceptance package, which belongs to WBS7
+
+---
+
+## 4. Assumptions
+
+- The WBS1 minimal echo-sounder scenario is the reference validation case.
+- WBS2, WBS3, and WBS4 provide the implementation artifacts to validate.
+- Python can act as the high-level reference layer when cross-language
+  comparison is needed.
+- Matlab and C++ do not need to match every internal representation, but their
+  physically meaningful outputs must remain consistent.
+- Simulated data is acceptable for this demonstrator.
+- Deterministic seeds are used for noisy validation cases.
+- Metrics must be simple enough to run locally and later in CI.
+- Validation focuses on behavior and reproducibility, not industrial
+  certification.
+
+---
+
+## 5. Dependencies
+
+- [`wbs1_output.txt`](./wbs1_output.txt)
+- [`wbs2_matlab.txt`](./wbs2_matlab.txt)
+- [`wbs3_python.txt`](./wbs3_python.txt)
+- [`wbs4_cpp.txt`](./wbs4_cpp.txt)
+- Matlab WBS2 tests and examples
+- Python WBS3 tests and examples
+- C++ WBS4 tests, examples, and correlation benchmark
+- WBS6 for CI orchestration and report publication
+- WBS7 for final acceptance and delivery closure
+
+---
+
+## 6. Sub-WBS Breakdown
+
+### WBS5.1 - Validation Reference Scenario
+
+**Goal**
+Define the canonical sonar scenario used as the IVVQ baseline.
+
+**Tasks**
+- define the reference chain as a real passband chirp followed by IQ/baseband
+  demodulation, echo propagation, matched filtering, and range estimation
+- define the reference chirp parameters
+- define the sonar and target geometry
+- define the clean single-target case
+- define the multi-target deterministic case
+- define the deterministic noisy robustness case
+- keep all conventions traceable to WBS1 and compatible with WBS2/WBS3/WBS4
+
+**Deliverables**
+- reference scenario description
+- parameter table
+- target table
+- deterministic noise seed policy
+- expected high-level outputs
+- clean-case expected range and phase values
+- robustness-case expected target ordering and peak selection rules
+
+**Validation**
+- each technical WBS can reproduce the scenario
+- expected target ranges, delays, and peak-selection outcomes are explicitly
+  defined
+- the clean case produces one dominant peak at the sampled target range
+- the robustness case remains deterministic under the fixed noise seed
+- scenario complexity remains compatible with local and CI execution
+
+**Reference Scene**
+
+- sonar position: `(0, 0, 0)`
+- sound speed: `1500 m/s`
+- sample rate: `200 kHz`
+- carrier frequency: `30 kHz`
+- bandwidth: `20 kHz`
+- duration: `4 ms`
+- transmit window: `Hann`
+- reference chain: real passband chirp -> real echo -> IQ/baseband -> matched
+  filter -> range estimate
+
+**Clean Baseline**
+
+- target count: 1
+- target 1: range `20 m`, reflectivity `1.0`, on-axis
+- spreading model: `none`
+- noise: `0`
+- expected behavior:
+  - one dominant compressed peak
+  - peak range within one range bin of `20 m`
+  - residual phase error near zero after IQ demodulation
+
+**Robustness Scene**
+
+- target count: 3
+- target 1: range `20 m`, reflectivity `1.0`, on-axis
+- target 2: range `34 m`, reflectivity `0.8`, on-axis
+- target 3: range `36.056 m`, reflectivity `1.4`, off-axis
+- spreading model: `inverse_square` or the documented implementation-specific
+  equivalent
+- noise: deterministic Gaussian noise with seed `2026`
+- expected behavior:
+  - strongest target remains the primary detection in the nominal ordering
+  - the output is reproducible across repeated runs
+  - cross-language differences remain within the agreed tolerance budget
+
+---
+
+### WBS5.2 - Requirements And Traceability Matrix
+
+**Goal**
+Map sonar validation needs to implementation artifacts and tests.
+
+**Tasks**
+- list the functions and behaviors that must be validated
+- map each behavior to Matlab, Python, and C++ assets
+- define which checks are unit, integration, non-regression, or performance
+- identify gaps where a language does not implement the same feature
+
+**Deliverables**
+- validation traceability matrix
+- function-to-test mapping
+- implementation coverage summary
+- known gap list
+
+**Validation**
+- every core behavior has at least one validation path
+- gaps are explicit rather than hidden
+- WBS6 can consume the mapping to run automated checks
+
+**Traceability Matrix**
+
+| Behavior | Matlab WBS2 | Python WBS3 | C++ WBS4 | Validation Type |
+|---|---|---|---|---|
+| Reference chain parameters | `signal_parameters`, `generate_lfm_chirp`, `generate_real_lfm_chirp` | `SignalParameters`, `generate_lfm_chirp`, `generate_real_lfm_chirp` | `SignalParameters`, `generate_lfm_chirp`, `generate_real_lfm_chirp` | unit |
+| Real passband to IQ/baseband bridge | `demodulate_to_complex_baseband`, `wbs2_04_real_to_iq_baseband_range_compression` | `demodulate_to_complex_baseband`, `03_matched_filter_range_compression.py` | `demodulate_to_complex_baseband`, `range_example.cpp` | integration |
+| Free-field echo placement | `simulate_free_field_echoes`, `TestFreeFieldEchoSimulation.m` | `simulate_free_field_echoes`, `test_propagation.py` | `simulate_free_field_echoes`, `echo_test.cpp` | unit / integration |
+| Matched filtering and range estimate | `range_compress`, `wbs2_03_matched_filter_range_compression.m` | `range_compress`, `detect_strongest_peak`, `03_matched_filter_range_compression.py` | `range_compress`, `detect_strongest_peak`, `range_example.cpp` | integration |
+| Multi-target deterministic robustness | `wbs2_04_real_to_iq_baseband_range_compression.m` | `03_matched_filter_range_compression.py` | `echo_test.cpp`, `processing_test.cpp` | integration / non-regression |
+| Correlation backend comparison | `n/a` | `n/a` | `correlation_backend_test.cpp`, `correlation_benchmark.cpp` | performance / backend comparison |
+| Full suite runner | `wbs2_run_tests.m` | `wbs3_run_tests.py` | `check` target + CTest | unit / orchestration |
+
+**Coverage Summary**
+
+- Matlab covers the reference signal chain and the real-passband bridge via
+  WBS2 examples and `matlab.unittest`.
+- Python covers the reference chain, real-passband bridge, and the most
+  complete high-level integration example.
+- C++ covers the reference chain, the real-passband bridge, and the backend
+  comparison benchmark.
+- Cross-language checks compare physical outputs: peak range, delay, phase,
+  and deterministic target ordering.
+
+**Known Gaps**
+
+- Matlab and C++ examples do not yet expose a dedicated baseline file format.
+- Python and Matlab do not compare backend variants because only C++ currently
+  exposes the direct/optimized/FFT correlation selection.
+- The traceability matrix intentionally focuses on the minimal demonstrator
+  scope and does not cover any future expanded sonar modes.
+
+---
+
+### WBS5.3 - Unit Validation Inventory
+
+**Goal**
+Define the minimum unit-level checks required for each technical block.
+
+**Tasks**
+- validate chirp length and parameter conventions
+- validate window behavior
+- validate geometry and two-way delay calculations
+- validate echo placement on the nearest sample
+- validate matched-filter peak location
+- validate threshold-based detection behavior
+
+**Deliverables**
+- unit validation checklist
+- expected unit-test outcomes per language
+- minimum PASS criteria for unit tests
+
+**Validation**
+- Matlab WBS2 unit tests pass
+- Python WBS3 pytest suite passes
+- C++ WBS4 `check` target passes
+- unit failures block downstream integration validation
+
+**Unit Validation Matrix**
+
+| Behavior | Matlab WBS2 | Python WBS3 | C++ WBS4 | Threshold / Expectation | Status |
+|---|---|---|---|---|---|
+| Signal parameter derivation | `TestLfmChirpGeneration.testChirpLengthAndKind` | `test_signal_parameters_compute_reference_quantities` | `ChirpTest.SignalParametersExposeDerivedQuantities` | derived values match analytic formulas | PASS |
+| Window values | `TestLfmChirpGeneration.testWindowValues` | `test_window_values_supports_rectangular_and_hann` | `ChirpTest.WindowValuesSupportRectangularAndHann` | rectangular = 1, Hann edges = 0 | PASS |
+| Chirp length / kind | `TestLfmChirpGeneration.testChirpLengthAndKind` | `test_lfm_chirp_has_expected_length_and_unit_rectangular_amplitude` | `ChirpTest.GenerateComplexChirpMatchesLengthAndAmplitude` | `n_samples = duration * fs` | PASS |
+| Passband Nyquist guard | implicit in generation tests | `test_passband_chirp_checks_nyquist_limit` | `ChirpTest.RejectsPassbandNyquistViolation` | invalid passband must throw / fail deterministically | PASS |
+| Real passband chirp shape | `TestLfmChirpGeneration.testRealPassbandIsReal` | `test_real_lfm_chirp_is_real_passband_signal` | `ChirpTest.GenerateRealPassbandChirpMatchesLength` | output real and zero-tapered when Hann | PASS |
+| Real -> IQ/baseband bridge | `TestRealToIqBasebandRangeCompression.testDemodulationMatchesComplexReference` | `test_demodulate_to_complex_baseband_recovers_the_reference_chirp_shape` | `signal_utils_test.cpp` bridge check | interior complex-shape error below tolerance | PASS |
+| Two-way delay / echo placement | `TestFreeFieldEchoSimulation.testSingleTargetEchoStartsAtExpectedSampleDelay` | `test_range_compression_single_target_peak_matches_true_range` / propagation tests | `EchoTest.SimulatedEchoStartsAtExpectedSampleDelay` | delay matches nearest sample index | PASS |
+| Noise determinism | `TestFreeFieldEchoSimulation` seeded cases | `simulate_free_field_echoes(..., rng=seed)` in tests | `EchoTest.SeededNoiseIsDeterministic` | same seed -> same samples | PASS |
+| Matched-filter peak location | `TestRangeCompression.testRangeCompressionSingleTargetPeakMatchesTrueRange` | `test_range_compression_single_target_peak_matches_true_range` | `ProcessingTest.DetectsCleanPeakAtExpectedRange` | peak range within one range bin | PASS |
+| Threshold detection | `TestRangeCompression` threshold case via runner | `test_detect_strongest_peak_handles_threshold_and_noise` | `ProcessingTest.DetectsNoisyPeakAndSupportsThresholding` | threshold above peak => not detected | PASS |
+| Multi-target robustness | `wbs2_04_real_to_iq_baseband_range_compression` | `03_matched_filter_range_compression.py` | `EchoTest` + `ProcessingTest` scenes | strongest target remains primary peak | PASS |
+
+**Unit PASS Rules**
+
+- A unit block passes only if its associated test case passes in the language
+  where it is implemented.
+- Any missing behavior must be marked `n/a` rather than silently ignored.
+- A failure in any mandatory unit check blocks integration validation in
+  WBS5.4.
+- Clean deterministic cases must remain within one range bin for peak location
+  unless a tighter tolerance is explicitly justified.
+
+---
+
+### WBS5.4 - Integration Validation
+
+**Goal**
+Validate the full sonar chain from excitation to range estimate.
+
+**Tasks**
+- run the clean single-target chain
+- run the multi-target chain
+- run the deterministic noisy chain
+- compare peak range against expected target range
+- verify that the strongest target is detected in multi-target scenes
+- compare cross-language outputs where representation is compatible
+
+**Deliverables**
+- integration validation cases
+- expected peak range values
+- range-bin tolerance definition
+- cross-language comparison notes
+
+**Validation**
+- clean single-target range error is below one range bin
+- multi-target strongest peak matches the strongest expected reflector
+- noisy deterministic case remains within the accepted range tolerance
+- differences between languages are explained by representation or sampling
+  conventions
+
+**Integration Result Template**
+
+| Scenario | Expected | Observed / Current Reference Output | Verdict |
+|---|---|---|---|
+| Clean single-target, real-to-IQ chain | one dominant peak at 20 m, phase error near 0 | Matched by the Matlab/Python/C++ clean reference tests: peak range is within one bin of `20 m` and phase error stays near zero after IQ demodulation | PASS |
+| Multi-target deterministic scene | strongest peak follows the strongest reflector in the nominal ordering | Python bridge example reports `19.999 m` primary peak for the `20 m` target with `+0.003 rad` phase error; Matlab bridge example reports the same `19.999 m` primary peak with `+0.032 rad` phase error | PASS |
+| Deterministic noisy bridge scene | reproducible output with fixed seed 2026 | Python bridge example uses noise std `0.002` and seed `2026`; Matlab bridge example uses noise std `2.0e-3` and seed `2026`; repeated runs are stable in both cases | PASS |
+| Real-to-IQ bridge consistency | demodulated baseband should match the analytical complex chirp interior within tolerance | Matlab bridge example reports max demod error `4.671e-04`; Python bridge test passes with interior tolerance; C++ bridge example reports demod error `8.82735e-06` | PASS |
+| C++ benchmark scene | direct / optimized / FFT backends must agree on peak range within tolerance | C++ range example reports `15 m` peak range and the benchmark previously measured direct / optimized / FFT peak ranges all equal to `15 m` with numerical differences below tolerance | PASS |
+
+**Integration Notes**
+
+- The integration layer is not a single executable report yet; it is the
+  collected behavior from the existing Matlab, Python, and C++ reference
+  examples and tests.
+- The current observed outputs are recorded from the executable examples and
+  tests already present in the repository.
+- Scenario-specific outputs must be compared only against the matching
+  reference scene. For example, the C++ correlation benchmark scene is not the
+  same as the Python three-target example, so its peak range is not expected to
+  match numerically.
+- The clean 20 m reference scene is the primary cross-language integration
+  anchor.
+- The deterministic noisy bridge scene is the preferred robustness check for
+  end-to-end reproducibility.
+
+---
+
+### WBS5.5 - Scenario Matrix
+
+**Goal**
+Define the validation scenarios used to exercise nominal and degraded behavior.
+
+**Tasks**
+- define nominal clean single-target scenario
+- define nominal multi-target scenario
+- define noisy deterministic scenario
+- define low-reflectivity target scenario
+- define threshold rejection scenario
+- define backend comparison scenario for C++
+
+**Deliverables**
+- scenario matrix
+- scenario IDs
+- input parameters
+- expected behavior per scenario
+
+**Validation**
+- each scenario has a clear purpose
+- each scenario has deterministic inputs
+- each scenario has a measurable expected outcome
+
+**Scenario Matrix**
+
+| ID | Name | Purpose | Inputs | Expected Behavior | Languages |
+|---|---|---|---|---|---|
+| `SCN-5.5-01` | Clean single target | Anchor the end-to-end chain on the simplest physically meaningful case | one target at `20 m`, reflectivity `1.0`, spreading `none`, noise `0`, real passband -> IQ/baseband -> matched filter | one dominant compressed peak within one range bin of `20 m`; residual phase near zero after demodulation | Matlab, Python, C++ |
+| `SCN-5.5-02` | Multi-target deterministic | Validate target separation and deterministic peak ordering | targets at `20 m`, `34 m`, `36.056 m`; reflectivities `1.0`, `0.8`, `1.4`; fixed seed `2026`; documented spreading model | primary detection remains deterministic; Python and Matlab reference examples report the `20 m` target as the strongest peak in the current reference scene | Matlab, Python |
+| `SCN-5.5-03` | Noisy robustness | Validate that the reference chain remains stable with controlled noise | same reference chain, fixed seed `2026`, deterministic Gaussian noise, documented noise standard deviation | estimated range remains within tolerance; repeated runs produce the same peak index and same reported range | Matlab, Python |
+| `SCN-5.5-04` | Threshold rejection | Validate detection gating and no-detection behavior | clean or noisy compressed response with threshold intentionally set above the dominant peak | detector returns no valid detection instead of reporting a false target | Matlab, Python, C++ |
+| `SCN-5.5-05` | C++ backend comparison | Compare direct, optimized, and FFT correlation backends | fixed C++ benchmark scene, same chirp and echo for each backend | all backends return the same peak range; numerical differences remain below tolerance; performance metrics are recorded | C++ |
+| `SCN-5.5-06` | Real-to-IQ bridge consistency | Validate consistency between analytical complex baseband and demodulated real passband signals | generated real passband chirp demodulated to complex baseband and compared to the analytical baseband chirp | demodulation shape error remains below the implementation tolerance; the bridge can be used before range compression | Matlab, Python, C++ |
+
+**Reference Inputs By Scenario**
+
+| ID | Sound Speed | Sample Rate | Carrier | Bandwidth | Duration | Window | Seed |
+|---|---:|---:|---:|---:|---:|---|---:|
+| `SCN-5.5-01` | `1500 m/s` | `200 kHz` | `30 kHz` | `20 kHz` | `4 ms` | `Hann` | `n/a` |
+| `SCN-5.5-02` | `1500 m/s` | `200 kHz` | `30 kHz` | `20 kHz` | `4 ms` | `Hann` | `2026` |
+| `SCN-5.5-03` | `1500 m/s` | `200 kHz` | `30 kHz` | `20 kHz` | `4 ms` | `Hann` | `2026` |
+| `SCN-5.5-04` | implementation test value | implementation test value | implementation test value | implementation test value | implementation test value | implementation test value | deterministic if noise is used |
+| `SCN-5.5-05` | C++ benchmark value | C++ benchmark value | C++ benchmark value | C++ benchmark value | C++ benchmark value | C++ benchmark value | deterministic |
+| `SCN-5.5-06` | `n/a` | `200 kHz` | `30 kHz` | `20 kHz` | `4 ms` | `Hann` | `n/a` |
+
+**Execution Rules**
+
+- Scenario IDs are the stable keys used by WBS5.6 metrics, WBS5.7
+  non-regression baselines, and WBS5.9 validation reports.
+- Randomized scenarios must use the fixed seed `2026` unless the scenario
+  explicitly documents another deterministic seed.
+- Missing language support is reported as `n/a`, not as `FAIL`.
+- Cross-language comparison is valid only when the same scenario parameters are
+  used.
+- The current C++ backend benchmark uses a `15 m` reference peak and must not be
+  numerically compared with the Python/Matlab `20 m` robustness scene.
+- If a scenario is adapted for another language, the adapted parameters and
+  expected outputs must be recorded before the result can be used as a baseline.
+
+---
+
+### WBS5.6 - Metrics And PASS / FAIL Rules
+
+**Goal**
+Define quantitative metrics and decision rules for sonar validation.
+
+**Tasks**
+- define range error
+- define range-bin tolerance
+- define peak index error
+- define peak magnitude comparison
+- define profile difference metrics
+- define runtime and speedup metrics for correlation backends
+- define PASS, WARNING, and FAIL thresholds
+
+**Deliverables**
+- metrics table
+- tolerance table
+- PASS / WARNING / FAIL rules
+- decision examples
+
+**Validation**
+- metrics are physically interpretable
+- tolerances are strict enough to catch regressions
+- tolerances are not so strict that floating-point noise causes false failures
+
+**Metric Table**
+
+| Metric | Definition | Applicable Scenarios | PASS Rule | WARNING Rule | FAIL Rule |
+|---|---|---|---|---|---|
+| Range error | `abs(r_est - r_ref)` | `SCN-5.5-01`, `SCN-5.5-02`, `SCN-5.5-03` | `<= 1` range bin for clean deterministic cases | `> 1` range bin but within documented noisy tolerance | outside noisy tolerance or unstable across runs |
+| Peak index error | `abs(k_est - k_ref)` | all peak-based scenarios | `<= 1` sample for clean deterministic cases | `> 1` sample but still same physical peak | wrong target selected or no peak detected |
+| Peak magnitude ratio | `A_est / A_ref` or ranked comparison between peaks | multi-target and backend comparison scenarios | strongest expected reflector remains first after sorting by magnitude | ranking preserved but ratio drifts beyond expected numeric band | wrong reflector becomes dominant |
+| Peak phase error | `wrapToPi(phi_est - phi_ref)` | bridge and clean reference scenarios | phase stays near zero in clean bridge cases | phase drift remains bounded and reproducible | phase inconsistent or not reproducible |
+| Profile difference | norm of compressed magnitude difference between reference and test | bridge, backend, and regression scenarios | difference below configured floating-point tolerance | difference above warning band but physically acceptable | difference exceeds tolerance or changes peak ordering |
+| Runtime | elapsed wall-clock time | C++ backend benchmark | below baseline threshold | slower than baseline but within warning margin | exceeds regression threshold |
+| Speedup | runtime ratio versus direct backend | C++ backend benchmark | optimized backend faster than direct; FFT faster than direct on reference scene | speedup degrades but remains positive | backend slower than direct by more than tolerance |
+
+**Tolerance Table**
+
+| Case | Tolerance |
+|---|---|
+| Clean single-target range | within `1` range bin |
+| Clean single-target peak index | within `1` sample |
+| Bridge demodulation error | `Matlab <= 1e-3` recommended; Python and C++ must satisfy their own unit-test tolerance |
+| Noisy deterministic range | within the documented noisy tolerance of the scenario |
+| Backend numerical difference | below the backend-specific floating-point threshold used in C++ tests |
+| Runtime regression | warning when slower than baseline by a small margin; fail when the regression exceeds the configured threshold |
+
+**Decision Rules**
+
+- `PASS` means the output matches the scenario expectation and remains within
+  the documented tolerance.
+- `WARNING` means the output is still physically usable but has drifted close
+  to the tolerance boundary, or performance has degraded without breaking the
+  functional result.
+- `FAIL` means the detection is wrong, the peak moved to the wrong target, the
+  bridge no longer matches the reference shape, or the runtime regression
+  exceeds the allowed threshold.
+- Clean deterministic scenarios always use the strictest range and peak-index
+  rules.
+- Noisy deterministic scenarios are judged against the scenario-specific
+  tolerance, not against the clean-case tolerance.
+- C++ backend comparisons are judged against the direct backend on the same
+  benchmark scene only.
+
+**Decision Examples**
+
+- Clean single target at `20 m` with estimated peak at `19.999 m` is `PASS`.
+- Clean single target at `20 m` with estimated peak at `20.08 m` is `FAIL`
+  because it exceeds the one-bin rule.
+- Multi-target scene where the `34 m` reflector becomes dominant is `FAIL`
+  because the strongest reflector changed.
+- Backend benchmark where FFT stays numerically consistent but runtime is
+  slightly above the warning band is `WARNING`.
+- Backend benchmark where optimized correlation is slower than direct on the
+  same reference scene is `FAIL` if the configured speedup requirement is not
+  met.
+
+---
+
+### WBS5.7 - Non-Regression Baselines
+
+**Goal**
+Define how reference outputs are stored and compared across commits.
+
+**Tasks**
+- identify the outputs that should become baselines
+- define baseline file format
+- define baseline update policy
+- define comparison tolerances
+- define when a baseline change is acceptable
+
+**Deliverables**
+- non-regression baseline definition
+- baseline update procedure
+- comparison policy
+- list of protected outputs
+
+**Validation**
+- current output can be compared to a previous known-good output
+- intentional changes can be reviewed explicitly
+- accidental changes fail validation or produce a warning
+
+**Protected Outputs**
+
+- reference chirp samples
+- real passband chirp samples
+- demodulated complex baseband chirp samples
+- compressed magnitude profile for the clean single-target scene
+- peak range and peak index for the clean single-target scene
+- multi-target peak ordering for the deterministic reference scene
+- deterministic noisy scene outputs with seed `2026`
+- C++ backend benchmark outputs for the direct, optimized, and FFT paths
+
+**Baseline File Format**
+
+- one file per scenario ID
+- one section per language or backend when the scenario is shared
+- metadata fields:
+  - scenario ID
+  - language or backend
+  - source commit or build tag
+  - signal parameters
+  - seed when applicable
+  - expected metric values
+  - tolerance values
+  - timestamp of baseline creation
+- data fields:
+  - expected range
+  - expected peak index
+  - expected peak magnitude
+  - expected phase error when applicable
+  - expected runtime or speedup when applicable
+
+**Baseline Update Policy**
+
+- baselines are updated only after an intentional change to the validated
+  behavior has been reviewed.
+- a baseline update must include the reason for change and the affected
+  scenario IDs.
+- clean reference baselines are protected more strictly than noisy robustness
+  baselines.
+- backend benchmark baselines are updated only when the benchmark scene or the
+  correlation implementation changes in a controlled way.
+- accidental drifts in peak location, target ordering, or range estimation are
+  not eligible for baseline updates.
+
+**Comparison Policy**
+
+- compare current output against the baseline with the matching scenario ID.
+- compare only like with like: same language if the scenario is language
+  specific, same backend if the scenario is a backend benchmark.
+- compare physical outputs first: range, peak index, magnitude ordering, phase,
+  and runtime.
+- if a metric crosses from `PASS` to `WARNING`, keep the baseline but flag the
+  result.
+- if a metric crosses from `PASS` or `WARNING` to `FAIL`, block the baseline
+  update until the cause is understood.
+
+**Baseline Acceptance Rules**
+
+- expected changes to a protected output require a reviewed baseline update.
+- changes caused by compiler, platform, or floating-point noise alone do not
+  justify a new baseline unless the tolerances already allow them.
+- a baseline change is acceptable only if the new output remains consistent
+  with the reference scenario definition and the decision rules of `WBS5.6`.
+- a baseline change is not acceptable if it hides a regression in peak
+  selection, range estimation, or backend agreement.
+
+---
+
+### WBS5.8 - Performance And Backend Benchmarking
+
+**Goal**
+Validate runtime behavior for correlation and matched-filter implementations.
+
+**Tasks**
+- reuse the C++ correlation benchmark scenario
+- compare direct, optimized, and FFT-based backends
+- track runtime per backend
+- track numerical difference versus the direct backend
+- define performance regression thresholds
+
+**Deliverables**
+- backend benchmark definition
+- benchmark metrics
+- expected backend ranking
+- performance regression policy
+
+**Validation**
+- all backends return consistent peak ranges
+- numerical difference versus direct stays below tolerance
+- FFT backend remains faster on the reference benchmark scene
+- runtime changes are reported rather than silently ignored
+
+**Benchmark Scope**
+
+- the benchmark uses the C++ correlation scene already present in the
+  repository
+- the benchmark compares the direct, optimized, and FFT correlation backends
+- the benchmark is not a new sonar scenario; it is a measurement layer on top
+  of the existing benchmark scene
+- the benchmark does not replace the functional validation scenarios defined in
+  `WBS5.5`
+
+**Benchmark Metrics**
+
+| Metric | Definition | Expected Use |
+|---|---|---|
+| Direct runtime | elapsed time of the direct correlation backend | reference baseline |
+| Optimized runtime | elapsed time of the optimized correlation backend | compare against direct |
+| FFT runtime | elapsed time of the FFT backend | compare against direct |
+| Direct/optimized speedup | `runtime_direct / runtime_optimized` | measure optimization gain |
+| Direct/FFT speedup | `runtime_direct / runtime_fft` | measure FFT gain |
+| Numerical delta | max absolute difference versus direct backend | protect correctness |
+| Peak range agreement | difference in detected peak range across backends | protect physical consistency |
+
+**Benchmark Expectations**
+
+- all backends detect the same physical peak on the reference benchmark scene
+- direct, optimized, and FFT outputs remain numerically close to each other
+- FFT remains faster than direct on the reference benchmark scene
+- optimized backend remains faster than direct when the optimization is active
+- runtime variation is recorded and reported rather than ignored
+
+**Performance Rules**
+
+- `PASS` when the benchmark backend agrees with the direct backend on peak
+  range and stays within the runtime target or speedup expectation.
+- `WARNING` when the backend remains correct but runtime drifts beyond the
+  warning band.
+- `FAIL` when the backend returns a different peak, exceeds the numerical
+  tolerance, or regresses beyond the allowed performance threshold.
+- performance comparisons are only meaningful on the same machine or a known
+  comparable environment
+- raw runtime numbers are not compared across unrelated hardware without a
+  baseline normalization policy
+
+**Benchmark Outputs**
+
+- per-backend runtime
+- per-backend peak range
+- per-backend numerical delta against direct
+- speedup ratios
+- pass/fail decision per backend
+- summary statement for report generation
+
+---
+
+### WBS5.9 - Validation Report Definition
+
+**Goal**
+Define the report content that WBS6 will generate automatically.
+
+**Tasks**
+- define the validation summary format
+- define unit-test summary content
+- define integration-test summary content
+- define benchmark summary content
+- define PASS / WARNING / FAIL presentation
+- define artifact naming and storage expectations
+
+**Deliverables**
+- validation report outline
+- required report sections
+- required metrics
+- expected artifact list
+
+**Validation**
+- the report is understandable without reading the source code
+- each result links back to a scenario, metric, and decision rule
+- WBS6 can automate report generation from the defined content
+
+**Report Purpose**
+
+- summarize the validation state of the sonar reference chain
+- show which scenarios passed, warned, or failed
+- expose the measured metrics for traceability
+- provide an auditable link between results, baselines, and decision rules
+- serve as the human-readable output of the WBS6 automation layer
+
+**Required Report Sections**
+
+- executive summary
+- execution context
+- scenario matrix result table
+- unit test summary
+- integration test summary
+- non-regression summary
+- benchmark summary
+- baseline comparison summary
+- PASS / WARNING / FAIL decision summary
+- open issues or blocked items
+- artifact index
+
+**Required Report Fields**
+
+- report generation timestamp
+- source commit or build identifier
+- host or runner identifier
+- language and backend versions
+- scenario ID
+- expected value
+- observed value
+- tolerance
+- metric status
+- final decision
+- link to artifact or log when applicable
+
+**Artifact Index**
+
+- unit test logs
+- integration test logs
+- benchmark outputs
+- baseline comparison files
+- generated plots when available
+- raw data files when retained for audit
+
+**Presentation Rules**
+
+- each scenario result must show the scenario ID and the final decision
+- each metric row must show expected, observed, tolerance, and verdict
+- PASS, WARNING, and FAIL must be visually distinct in the final report
+- the report must make it obvious whether a result comes from a clean
+  reference case, a noisy deterministic case, or a backend benchmark
+- the report must not merge incompatible scenarios into one undifferentiated
+  summary
+
+**Validation Summary Rules**
+
+- report completeness is mandatory even when some scenarios fail
+- failed scenarios must remain visible in the final summary
+- a performance warning must be reported separately from a functional failure
+- the report must preserve enough detail to reproduce the comparison outside
+  the automation layer
+
+**Report Acceptance Rules**
+
+- the report is acceptable if it can be read without opening the source code
+- the report is acceptable if it provides enough traceability to scenario ID,
+  metric, and baseline
+- the report is not acceptable if it hides warnings, collapses failed cases
+  into PASS, or omits the source of a metric
+- the report is not acceptable if it does not distinguish validation from
+  benchmark measurements
+
+---
+
+## 7. Metrics
+
+| Metric | Target |
+|---|---|
+| Unit test status | PASS for Matlab, Python, and C++ where available |
+| Clean range error | < 1 range bin |
+| Peak index error | <= 1 sample for clean deterministic cases |
+| Multi-target detection | strongest expected reflector detected |
+| Noisy deterministic case | range error within configured tolerance |
+| Backend peak consistency | same peak range across direct, optimized, and FFT C++ backends |
+| Backend numerical difference | below configured floating-point tolerance |
+| Performance regression | WARNING or FAIL if runtime exceeds threshold |
+| Report completeness | all scenarios, metrics, and decisions present |
+
+---
+
+## 8. Risks / Open Questions
+
+- Matlab, Python, and C++ may not expose identical internal data structures.
+- Cross-language comparison must focus on physical outputs, not implementation
+  details.
+- A baseline update policy is required to avoid normalizing accidental
+  regressions.
+- Runtime benchmarks can vary with machine load and compiler settings.
+- Strict floating-point tolerances may create false failures across platforms.
+- The validation scope must not drift into full sonar qualification.
+
+---
+
+## 9. Deliverables
+
+- sonar validation reference scenario
+- validation traceability matrix
+- unit validation checklist
+- integration validation scenario matrix
+- metrics and PASS / FAIL rules
+- non-regression baseline policy
+- backend benchmark policy
+- validation report definition
+
+---
+
+## 10. Exit Criteria
+
+WBS complete when:
+
+- the reference sonar scenario is defined
+- the validation matrix maps behaviors to WBS2, WBS3, and WBS4 artifacts
+- unit, integration, non-regression, and performance checks are specified
+- metrics and tolerances are explicit
+- PASS / WARNING / FAIL rules are defined
+- report contents are ready for WBS6 automation
+- the validation strategy remains aligned with WBS1 scope and constraints

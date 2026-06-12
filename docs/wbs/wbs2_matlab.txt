@@ -1,0 +1,269 @@
+# WBS2 - Socle Matlab
+
+## 1. Context
+
+WBS2 defines the Matlab part of the IVVQ demonstrator.
+
+It consumes the WBS1 output: the scope is minimal, the reference use case is a
+monostatic echo-sounder chain, and the examples must remain simple, readable,
+and testable.
+
+This WBS provides a Matlab implementation path for the reference chain:
+
+```text
+chirp generation -> delayed echo -> matched filtering -> range estimate
+```
+
+---
+
+## 2. Objective
+
+Build a minimal Matlab toolbox/example set able to:
+
+- generate the reference LFM chirp
+- simulate a delayed single-target echo
+- apply matched filtering / pulse compression
+- estimate target range from the compressed peak
+- run unit tests on the core numerical functions
+- package or organize the Matlab code cleanly enough for reuse
+
+---
+
+## 3. Scope
+
+### Included
+
+- Matlab function layout
+- LFM chirp generation
+- simple monostatic echo simulation
+- matched filtering / range compression
+- peak-based range estimation
+- basic unit tests with `matlab.unittest`
+- small runnable examples
+- lightweight toolbox/package organization
+
+### Excluded
+
+- full operational sonar simulator
+- array processing
+- SAS / interferometric SAS
+- realistic ocean propagation
+- advanced GUI
+- industrial qualification package
+- exhaustive physical modeling
+
+---
+
+## 4. Assumptions
+
+- The WBS1 minimal sonar chain is the reference scenario.
+- The baseline signal is an LFM chirp.
+- The first geometry is monostatic and free-field.
+- Simulated data is acceptable for this WBS.
+- Matlab examples must stay close to the Python reference scripts when useful.
+- Tests should validate behavior, not reproduce large datasets.
+
+---
+
+## 5. Dependencies
+
+- [`wbs1_output.txt`](./wbs1_output.txt)
+- Matlab with `matlab.unittest`
+- WBS1 reference scripts from `ressources/excluded/Toolkitsd_sonar/examples/wbs1/`
+- optional comparison against Python concepts from `Toolkitsd_sonar`
+
+---
+
+## 6. Sub-WBS Breakdown
+
+### WBS2.1 - Matlab Structure
+
+**Goal**
+Create a small Matlab project layout for functions, examples, and tests.
+
+**Tasks**
+- define source folder organization
+- define tests folder organization
+- define examples folder organization
+- choose naming conventions aligned with the WBS1 reference chain
+
+**Deliverables**
+- Matlab source folder
+- Matlab test folder
+- Matlab examples folder
+- short README or usage note
+
+**Validation**
+- folders are understandable without extra explanation
+- tests and examples can locate the functions they need
+
+---
+
+### WBS2.2 - Signal Generation
+
+**Goal**
+Implement the transmit signal used by the minimal echo-sounder chain.
+
+**Tasks**
+- implement LFM chirp generation
+- define sampling rate, duration, bandwidth, and carrier parameters
+- return waveform and time axis
+- support a minimal windowing option if useful
+
+**Deliverables**
+- chirp generation function
+- signal parameter example
+- basic waveform example script
+
+**Validation**
+- generated signal length matches `duration * sample_rate`
+- frequency sweep is consistent with the requested bandwidth
+- output can feed the echo simulation step
+
+---
+
+### WBS2.3 - Echo Simulation
+
+**Goal**
+Generate a single delayed echo for the monostatic reference scenario.
+
+**Tasks**
+- compute two-way delay from target range
+- delay the transmitted chirp
+- apply target amplitude / reflectivity
+- optionally add simple white noise
+
+**Deliverables**
+- echo simulation function
+- single-target example
+- optional noisy example
+
+**Validation**
+- echo delay matches `2R / c`
+- output contains the expected delayed pulse
+- amplitude behavior is documented and reproducible
+
+---
+
+### WBS2.4 - Matched Filtering And Range Estimate
+
+**Goal**
+Compress the received echo and estimate range from the main peak.
+
+**Tasks**
+- implement matched filtering / correlation
+- build delay and range axes
+- detect the main peak
+- convert peak delay to range
+
+**Deliverables**
+- range compression function
+- range estimation function
+- example showing excitation, echo, and compressed profile
+- supplementary real passband to IQ/baseband bridge example
+
+**Validation**
+- compressed peak appears near the expected range
+- range error is smaller than one range bin for the clean reference case
+- result is stable for a small amount of noise
+- real passband to IQ/baseband conversion matches the analytical complex reference
+
+---
+
+### WBS2.5 - Matlab Unit Tests
+
+**Goal**
+Validate the Matlab functions with focused unit tests.
+
+**Tasks**
+- test signal normalization or chirp length
+- test two-way delay computation
+- test matched-filter peak location
+- test range estimation on the clean reference case
+
+**Deliverables**
+- `matlab.unittest` test classes or functions
+- runnable test command
+- test summary example
+- single consolidated runner `wbs2_run_tests.m`
+
+**Validation**
+- all tests pass locally
+- tests are deterministic
+- tests cover the core reference chain
+
+---
+
+### WBS2.6 - Packaging And Reuse
+
+**Goal**
+Prepare the Matlab code so it can be reused as a small toolbox or package.
+
+**Tasks**
+- define a setup helper that adds only `src/` to the Matlab path
+- define packaging metadata for a distributable `.mltbx`
+- document minimal usage
+- keep examples and tests separate from library functions
+- prepare outputs that CI can collect later
+
+**Deliverables**
+- `setup_ivvq_sonar.m`
+- `src/ivvq_sonar_root.m`
+- `package_ivvq_sonar_toolbox.m`
+- CI workflow file for `wbs2_run_tests`
+- README / usage snippet
+- optional `.mltbx` build artifact
+- example report artifacts if needed
+
+**Validation**
+- a clean Matlab session can call `setup_ivvq_sonar`
+- only `src/` is added to the Matlab path
+- the package namespace resolves as `ivvq_sonar.*`
+- `package_ivvq_sonar_toolbox.m` can build an `.mltbx`
+- examples run from a clean session
+- outputs are compatible with later CI/reporting WBS
+
+---
+
+## 7. Metrics
+
+| Metric | Target |
+|---|---|
+| Clean range error | < 1 range bin |
+| Chirp length error | 0 sample |
+| Core unit tests | PASS |
+| Example reproducibility | PASS |
+| Runtime | small enough for local and CI execution |
+
+---
+
+## 8. Risks / Open Questions
+
+- Matlab may not be available in every execution environment.
+- Signal conventions may drift from the Python reference if not documented.
+- Real passband versus complex baseband may need clarification.
+- Tests could become too coupled to plotting examples.
+- Packaging may be unnecessary if folder-based reuse is enough.
+
+---
+
+## 9. Deliverables
+
+- Matlab source functions
+- Matlab unit tests
+- minimal echo-sounder example
+- optional noisy reference example
+- packaging or path setup script
+- README / usage note
+
+---
+
+## 10. Exit Criteria
+
+WBS complete when:
+
+- the Matlab reference chain runs end to end
+- chirp, echo simulation, compression, and range estimate are implemented
+- core Matlab tests pass
+- the example follows the WBS1 minimal sonar assumptions
+- the output can be reused by WBS5 validation and WBS6 CI/reporting

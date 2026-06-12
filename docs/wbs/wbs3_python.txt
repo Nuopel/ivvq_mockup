@@ -1,0 +1,379 @@
+# WBS3 - Socle Python
+
+## 1. Context
+
+WBS3 defines the Python part of the IVVQ demonstrator.
+
+It consumes the WBS1 output: the project remains a lightweight, reusable
+demonstrator around the minimal monostatic echo-sounder chain.
+
+Python is placed before C++ because it is the most practical high-level layer
+for fast prototyping, reference calculations, examples, pytest coverage, and
+later CI orchestration.
+
+The Python block should mirror the same reference chain already used by
+Matlab:
+
+```text
+chirp generation -> delayed echo -> matched filtering -> range estimate
+```
+
+---
+
+## 2. Objective
+
+Build a minimal Python package able to:
+
+- expose a clean importable package from a `src/` layout
+- implement or host high-level sonar reference utilities
+- generate the reference LFM chirp
+- simulate a simple free-field delayed echo
+- apply matched filtering / pulse compression
+- estimate target range from the compressed peak
+- run focused `pytest` tests
+- provide a packaging baseline that can be reused by CI
+
+---
+
+## 3. Scope
+
+### Included
+
+- Python package structure
+- `src/` layout
+- package metadata through a single `pyproject.toml`
+- minimal signal-processing utilities
+- LFM chirp generation
+- simple monostatic echo simulation
+- matched filtering / range compression
+- pytest unit tests
+- small runnable examples
+- README / usage note
+
+### Excluded
+
+- complete operational sonar simulator
+- array processing
+- SAS / interferometric SAS
+- realistic ocean propagation
+- large datasets
+- GUI or notebook-first workflow
+- industrial qualification package
+- aggressive performance optimization
+
+---
+
+## 4. Assumptions
+
+- The WBS1 minimal sonar chain is the reference scenario.
+- Python is the high-level reference layer for quick iteration.
+- Simulated data is enough for this WBS.
+- The first implementation starts from a normal package named `ivvq_sonar`
+  under `code/python/`.
+- Tests should validate deterministic behavior, not reproduce large external
+  datasets.
+- The Python package should remain compatible with later WBS5 validation and
+  WBS6 CI/reporting.
+
+---
+
+## 5. Dependencies
+
+- [`wbs1_output.txt`](./wbs1_output.txt)
+- existing Python skeleton in `code/python/`
+- Python 3.11+ baseline for the local package and current environment
+- NumPy for numerical arrays
+- pytest for test execution
+- optional SciPy / Matplotlib for later reference examples and plots
+- WBS2 Matlab implementation as a useful cross-language reference
+
+---
+
+## 6. Sub-WBS Breakdown
+
+### WBS3.1 - Python Package Structure
+
+**Goal**
+Create a clean Python package layout that can be imported, tested, and reused.
+
+**Tasks**
+- define the target package folder under `code/python/`
+- use a `src/` layout
+- define a normal package named `ivvq_sonar`
+- define a small public API in `ivvq_sonar/__init__.py`
+- separate package code, tests, examples, and documentation
+- avoid relying on ad hoc `PYTHONPATH` hacks in normal use
+
+**Deliverables**
+- Python source folder
+- tests folder
+- examples folder
+- package README
+- initial package import surface
+
+**Validation**
+- package can be imported as `ivvq_sonar` from a clean environment
+- folder roles are understandable from the README
+- tests and examples can locate the package consistently
+
+---
+
+### WBS3.2 - Packaging Metadata
+
+**Goal**
+Define the minimal Python packaging configuration for local development and CI.
+
+**Tasks**
+- define package name, version, Python requirement, and dependencies
+- expose a development install path
+- define optional development dependencies for tests and tooling
+- use `pyproject.toml` as the single packaging file
+
+**Deliverables**
+- `pyproject.toml`
+- installation instructions
+
+**Validation**
+- `python -m pip install -e . --no-build-isolation` works
+- package metadata resolves correctly
+- runtime dependencies are explicit
+- `ivvq_sonar` is not exposed as a namespace package
+
+---
+
+### WBS3.3 - Signal Utilities
+
+**Goal**
+Provide small reusable utilities used by the sonar reference chain.
+
+**Tasks**
+- implement signal normalization helpers
+- keep 1-D array conventions explicit
+- handle zero-signal and edge cases deterministically
+- provide the minimal public utility API used by the package
+
+**Deliverables**
+- `ivvq_sonar/signal_utils.py`
+- public import path
+- unit tests for nominal and edge cases
+
+**Validation**
+- utilities preserve expected shape and dtype behavior
+- zero-signal behavior is deterministic
+- pytest coverage exists for the utility module
+
+---
+
+### WBS3.4 - Chirp Generation
+
+**Goal**
+Implement the transmitted LFM pulse used by the WBS1 reference chain.
+
+**Tasks**
+- define signal parameter conventions
+- implement a signal-parameter object with derived quantities
+- implement complex baseband and real passband LFM generation
+- return waveform and time axis
+- support a minimal rectangular / Hann windowing option
+- align naming with WBS2 concepts where practical
+
+**Deliverables**
+- `ivvq_sonar/signals.py`
+- `SignalParameters`
+- `LfmChirp`
+- `generate_lfm_chirp`
+- `generate_real_lfm_chirp`
+- `window_values`
+- `demodulate_to_complex_baseband`
+- pytest coverage for chirp conventions
+- `examples/01_lfm_chirp_generation.py`
+
+**Validation**
+- generated length matches `duration * sample_rate`
+- frequency sweep is consistent with the requested bandwidth
+- rectangular window preserves unit amplitude
+- Hann window tapers the edges to zero
+- passband generation rejects Nyquist violations
+- output can feed the echo simulation step
+- the example script prints the derived quantities and runs from an installed package
+
+---
+
+### WBS3.5 - Echo Simulation
+
+**Goal**
+Generate a simple delayed echo for the monostatic free-field reference case.
+
+**Tasks**
+- compute target range from geometry
+- compute two-way delay from range
+- delay the transmitted chirp on the nearest sample
+- apply reflectivity and simple spreading behavior
+- support both real passband and complex analytic chirps
+- optionally add deterministic white noise
+
+**Deliverables**
+- `ivvq_sonar/geometry.py`
+- `ivvq_sonar/propagation.py`
+- `Position`
+- `PointTarget`
+- `distance`
+- `two_way_delay_from_range`
+- `simulate_free_field_echoes`
+- `EchoSimulation`
+- single-target example
+- pytest coverage
+
+**Validation**
+- delay matches `2R / c`
+- delayed pulse appears at the expected sample
+- amplitude behavior is documented and reproducible
+- real passband echoes stay real-valued
+- complex chirps retain the expected two-way phase term
+- deterministic noise can be reproduced with a seeded RNG
+
+---
+
+### WBS3.6 - Matched Filtering And Range Estimate
+
+**Goal**
+Compress the received echo and estimate range from the main peak.
+
+**Tasks**
+- implement matched filtering / correlation
+- build delay and range axes
+- keep the non-negative delay side of the correlation
+- detect the strongest peak
+- convert peak delay to range
+- keep the clean reference case deterministic
+- support a real-passband to complex-baseband receiver bridge in the main example
+
+**Deliverables**
+- `ivvq_sonar/processing.py`
+- `ivvq_sonar/detection.py`
+- `RangeCompression`
+- `matched_filter`
+- `range_compress`
+- `RangeDetection`
+- `detect_strongest_peak`
+- example showing real pulse, real echo, IQ conversion, and compressed profile
+- pytest coverage
+
+**Validation**
+- compressed peak appears near the expected target range
+- clean range error is below one range bin
+- result is stable for a small deterministic noise case
+- thresholding can mark a profile as not detected
+- the detection result exposes delay, range, and peak magnitude
+- the receiver bridge preserves the expected complex phase at the compressed peak
+- the main example demonstrates real passband to IQ conversion before compression
+- the main example can include a small multi-target scene and deterministic noise
+
+---
+
+### WBS3.7 - Python Unit Tests
+
+**Goal**
+Provide a focused pytest suite for the Python reference package.
+
+**Tasks**
+- test package import
+- test signal utility edge cases
+- test chirp length and conventions
+- test delay calculation
+- test matched-filter peak location
+- provide one consolidated test command
+
+**Deliverables**
+- pytest test modules
+- `tests/wbs3_run_tests.py`
+- test runner command documented in README
+- deterministic test data or fixtures
+
+**Validation**
+- `pytest` passes locally
+- tests are deterministic
+- tests cover the core reference chain
+- the consolidated runner executes the full suite from a clean checkout
+
+---
+
+### WBS3.8 - Examples And Documentation
+
+**Goal**
+Provide readable Python examples that explain the reference chain without
+turning the package into a research notebook.
+
+**Tasks**
+- create one example per main chain step
+- explain aim, steps, and analysis at the top of each example
+- keep plotting optional or batch-safe
+- document source install, tests, and example execution
+- add a short examples README that explains the flow between scripts
+- make the main compression example follow the real passband to IQ/baseband bridge
+- keep the package README as the main installation and architecture entry point
+
+**Deliverables**
+- Python examples
+- `examples/README.md`
+- package README
+- short usage snippets
+- optional generated figures
+
+**Validation**
+- examples run from a clean checkout
+- examples do not require hidden local state
+- README gives enough information to install, test, and run the package
+- the examples README explains the order and purpose of the WBS3 scripts
+- each example documents its aim, steps, and analysis at the top of the file
+
+---
+
+## 7. Metrics
+
+| Metric | Target |
+|---|---|
+| Package import | PASS |
+| Pytest suite | PASS |
+| Chirp length error | 0 sample |
+| Clean range error | < 1 range bin |
+| Example reproducibility | PASS |
+| Runtime | small enough for local and CI execution |
+
+---
+
+## 8. Risks / Open Questions
+
+- The Python package name may still evolve if a more project-specific name is
+  preferred.
+- Python and Matlab signal conventions may drift if the APIs are not aligned.
+- Keeping both real passband and complex baseband support may add unnecessary
+  complexity.
+- Plotting examples must stay batch-safe for CI.
+- the packaging config should stay centralized in `pyproject.toml`
+
+---
+
+## 9. Deliverables
+
+- Python package source code
+- packaging metadata
+- pytest unit tests
+- runnable examples
+- package README
+- optional generated figures
+- CI-compatible test command
+
+---
+
+## 10. Exit Criteria
+
+WBS complete when:
+
+- the Python package can be installed in editable mode
+- the package imports from a clean environment
+- the minimal sonar reference chain is implemented or clearly staged
+- pytest passes
+- examples run correctly
+- the README explains install, tests, examples, architecture, and scope
+- the Python output can be reused by WBS5 validation and WBS6 CI/reporting

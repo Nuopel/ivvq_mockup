@@ -1,0 +1,247 @@
+# WBS1 - Pilotage Output
+
+This file is the result produced from [`wbs1_pilotage.txt`](./wbs1_pilotage.txt).
+It captures the decisions, outputs, and resulting definitions for the WBS1
+pilotage block.
+
+---
+
+## 1. WBS1.1 - Périmètre fonctionnel
+
+### Result
+
+The WBS1 scope is a lightweight IVVQ / test / CI demonstrator.
+
+### Output
+
+- a reusable WBS structure for Matlab, Python, C++, sonar validation, CI, and final delivery
+- explicit included/excluded boundaries
+- a scope that remains realistic for an interview or technical review
+- a shared frame that downstream WBS blocks must obey
+
+### Reference Outcome
+
+- WBS2 covers Matlab examples and tests
+- WBS3 covers Python examples and tests
+- WBS4 covers C++ examples and tests
+- WBS5 covers sonar validation strategy
+- WBS6 covers CI and reporting
+- WBS7 covers final validation and delivery
+
+### Downstream Use
+
+- WBS2 uses the scope to stay minimal and example-driven
+- WBS3 uses the scope to keep the Python package minimal
+- WBS4 uses the scope to keep the C++ layer small and testable
+- WBS5 uses the scope to limit sonar validation to the reference chain
+- WBS6 uses the scope to automate only what the demonstrator needs
+- WBS7 uses the scope to define the final acceptance boundary
+
+---
+
+## 2. WBS1.2 - Cas d'usage cibles
+
+### Result
+
+The target use case is the minimal sonar echo-sounder chain.
+
+### Output
+
+- one transmitted chirp
+- one delayed echo
+- one matched-filter response
+- one range estimate from the main peak
+- a free-field monostatic scenario
+- a single reference chain shared by the technical WBS blocks
+
+### Reference Scripts
+
+- `01_geometry_range_delay.py`
+- `02_lfm_chirp_generation.py`
+- `03_free_field_echo_simulation.py`
+- `04_matched_filter_range_compression.py`
+- `04b_real_to_complex_range_compression_validation.py`
+- `05_range_estimation_detection.py`
+
+### Resulting Narrative
+
+The dossier can explain the chain from excitation to detected range with a
+single clean example.
+
+### Downstream Use
+
+- WBS2 can implement the same scenario in Matlab
+- WBS3 can expose the same minimal scenario in Python
+- WBS4 can mirror the same geometry and signal conventions in C++
+- WBS5 can validate the scenario as the baseline sonar case
+- WBS6 can run the scenario in CI and publish the result
+- WBS7 can use the scenario as the reference check for regression
+
+---
+
+## 3. WBS1.3 - Hypotheses et contraintes
+
+### Result
+
+The project assumptions are now explicit enough to keep the later WBS blocks
+coherent.
+
+### Output
+
+- demonstrator-grade, not industrial sonar
+- simple, readable, testable examples
+- chirp LFM as the baseline signal
+- monostatic free-field geometry for the first case
+- simulated data allowed when real references are not needed
+- physically interpretable metrics only
+- common conventions that keep the technical WBS aligned
+
+### Constraints
+
+- examples must remain compatible with the available toolchain
+- tests must remain reproducible locally and in CI
+- detail level must stay consistent across Matlab, C++, Python, and the WBS notes
+- the first sonar example must remain compatible with the reference scripts
+
+### Downstream Use
+
+- WBS2 uses the assumptions to choose the signal and example level
+- WBS3 uses the assumptions to decide the package surface
+- WBS4 uses the assumptions to define a matching C++ API shape
+- WBS5 uses the assumptions to limit validation scenarios
+- WBS6 uses the constraints to keep CI lightweight
+- WBS7 uses the constraints to judge whether delivery is complete
+
+---
+
+## 4. WBS1.4 - Environnements de test
+
+### Result
+
+The test environments are identified as the minimum execution set for the
+dossier.
+
+### Output
+
+- Matlab environment for signal and validation examples
+- C++ environment for compiled utilities and unit tests
+- Python environment for package and pytest coverage
+- CI environment for orchestration and reporting
+- the minimum toolchain required to reproduce the WBS chain
+
+### Practical Note
+
+The environments are intentionally simple so the examples can be rerun without
+heavy infrastructure.
+
+### Downstream Use
+
+- WBS2 depends on Matlab availability for examples and tests
+- WBS3 depends on Python packaging and pytest
+- WBS4 depends on a working compiler and test runner
+- WBS5 depends on the same runtime assumptions for validation
+- WBS6 depends on a CI runner able to invoke the three toolchains
+- WBS7 depends on all of the above being reproducible
+
+---
+
+## 5. WBS1.5 - Critères d'acceptation
+
+### Result
+
+The acceptance rules are now defined in a decision-friendly form.
+
+### Output
+
+- `PASS` when the WBS chain is complete, reproducible, and documented
+- `WARNING` when the structure is usable but one or more supporting pieces are incomplete
+- `FAIL` when the chain is not reproducible or the scope is contradictory
+- explicit decision rules for downstream reviews
+
+### Practical Use
+
+These criteria can be reused later in the validation report and CI summary.
+
+### Downstream Use
+
+- WBS5 uses the criteria to label sonar validation outcomes
+- WBS6 uses the criteria to annotate CI reports
+- WBS7 uses the criteria to close or reject the delivery
+
+---
+
+## 6. WBS1.6 - Stratégie de validation
+
+### Result
+
+The validation strategy follows the progression from unit checks to integrated
+sonar validation.
+
+### Output
+
+- unit tests for the smallest building blocks
+- integration tests for the echo-sounder chain
+- non-regression checks for the reference scenario
+- metrics tied to range error, resolution, processing gain, and sidelobes
+- a validation model that the later WBS blocks can reference directly
+
+### Role
+
+This WBS is the bridge between the pilotage layer and the technical sonar
+validation blocks.
+
+### Downstream Use
+
+- WBS5 reuses the validation model as the sonar test plan
+- WBS6 automates the validation model in CI
+- WBS7 uses the validation model as the final acceptance path
+
+---
+
+## 7. WBS1.7 - Livrables et référentiel
+
+### Result
+
+The initial deliverable set and reference baseline are now fixed.
+
+### Output
+
+- WBS1 pilotage document
+- WBS1 result document
+- Matlab / C++ / Python technical blocks
+- sonar validation notes
+- CI and report structure
+- a stable reference baseline for all later WBS documents
+
+### Reference Baseline
+
+The first sonar reference chain is the minimal echo-sounder example built from:
+
+- geometry and range delay
+- chirp generation
+- free-field echo simulation
+- matched filtering and range compression
+- range estimation and detection
+
+### Downstream Use
+
+- WBS2 uses the baseline to produce Matlab examples
+- WBS3 uses the baseline to produce Python counterparts
+- WBS4 uses the baseline to produce C++ counterparts
+- WBS5 uses the baseline to validate the sonar chain
+- WBS6 uses the baseline to create CI jobs and reports
+- WBS7 uses the baseline to confirm the final deliverable set
+
+---
+
+## 8. Exit Summary
+
+WBS1 is complete when:
+
+- the scope is explicit
+- the use case is minimal and coherent
+- the assumptions and constraints are clear
+- the environments are identified
+- the acceptance criteria are usable
+- the validation strategy is defined
+- the deliverables are anchored to the WBS structure

@@ -1,0 +1,51 @@
+name: IVVQ Validation
+
+on:
+  push:
+    paths:
+      - 'code/**'
+      - 'wbs/wbs5_*'
+      - 'wbs/wbs6_*'
+      - '.github/workflows/**'
+  pull_request:
+    paths:
+      - 'code/**'
+      - 'wbs/wbs5_*'
+      - 'wbs/wbs6_*'
+      - '.github/workflows/**'
+
+jobs:
+  python-cpp:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python package
+        working-directory: code/python
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .[dev]
+
+      - name: Configure C++
+        run: cmake -S code/cpp -B code/cpp/build
+
+      - name: Build and test C++
+        run: cmake --build code/cpp/build --target check
+
+      - name: Run local validation runner without Matlab
+        run: python scripts/wbs6_runner.py --skip-matlab --with-benchmark --collect-all
+
+      - name: Upload validation artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ivvq-validation-artifacts
+          path: artifacts/
+

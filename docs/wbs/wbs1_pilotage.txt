@@ -1,0 +1,285 @@
+# WBS1 - Pilotage et cadrage
+
+## 1. Context
+
+Ce WBS définit le cadre amont du dossier IVVQ / test / CI.
+
+Il sert de référence pour les WBS techniques suivants :
+
+- WBS2 - Socle Matlab
+- WBS3 - Socle C++
+- WBS4 - Socle Python
+- WBS5 - IVVQ sonar
+- WBS6 - CI / automatisation / reporting
+- WBS7 - Validation finale et livraison
+
+---
+
+## 2. Objective
+
+Construire un cadre projet capable de :
+
+- définir le périmètre fonctionnel du dossier IVVQ
+- identifier les cas d’usage cibles
+- fixer les hypothèses et contraintes
+- définir les critères d’acceptation
+- cadrer les livrables et la stratégie de validation
+
+---
+
+## 3. Scope
+
+### Included
+
+- périmètre fonctionnel
+- cas d’usage
+- hypothèses et contraintes
+- environnements de test
+- stratégie de validation
+- critères d’acceptation
+- livrables attendus
+- référentiel de départ
+
+### Excluded
+
+- implémentation Matlab
+- implémentation C++
+- implémentation Python
+- campagnes IVVQ détaillées
+- automatisation CI
+- génération du rapport final
+
+---
+
+## 4. Assumptions
+
+- Le dossier vise un usage démonstrateur, formation ou entretien technique.
+- Les briques Matlab, C++ et Python doivent rester simples mais testables.
+- Les métriques sonar doivent rester interprétables physiquement.
+- La CI doit pouvoir être décrite même si tous les outils ne sont pas disponibles localement.
+
+---
+
+## 5. Dependencies
+
+- WBS0 - Vue d’ensemble
+- contraintes du projet sonar cible
+- disponibilité des environnements Matlab, C++ et Python
+- disponibilité des jeux de données ou signaux simulés
+- stratégie de test retenue pour les WBS techniques
+
+---
+
+## 6. Sub-WBS Breakdown
+
+### WBS1.1 - Périmètre fonctionnel
+
+**Goal**
+Définir ce que le dossier IVVQ doit couvrir.
+
+**Tasks**
+- lister les fonctions principales à présenter
+- séparer démonstrateur, validation et reporting
+- identifier les limites du périmètre
+
+**Deliverables**
+- périmètre fonctionnel validé
+- liste des exclusions
+- fichier [`wbs1_1_perimetre_fonctionnel.txt`](./wbs1_1_perimetre_fonctionnel.txt)
+
+**Validation**
+- chaque WBS technique se rattache clairement au périmètre
+- aucun livrable critique n’est hors périmètre
+
+---
+
+### WBS1.2 - Cas d’usage cibles
+
+**Goal**
+Décrire les situations dans lesquelles le dossier doit être utilisé.
+
+**Tasks**
+- définir les cas d’usage entretien / démonstration
+- définir les cas d’usage validation algorithmique
+- définir les cas d’usage non-régression
+
+**Deliverables**
+- liste des cas d’usage
+- priorisation des cas d’usage
+
+**Validation**
+- chaque cas d’usage a un livrable associé
+- les cas d’usage couvrent code, test, IVVQ et CI
+
+---
+
+### WBS1.3 - Hypothèses et contraintes
+
+**Goal**
+Formaliser les hypothèses techniques et les contraintes de réalisation.
+
+**Tasks**
+- lister les hypothèses de simulation
+- lister les contraintes d’environnement
+- lister les contraintes de temps et de complexité
+- préciser les conventions de signal et de géométrie
+- fixer le niveau de réalisme attendu pour les exemples
+- définir les limites de ce qui reste hors périmètre
+
+**Deliverables**
+- registre des hypothèses
+- registre des contraintes
+- conventions explicites pour Matlab, C++ et Python
+- niveau de réalisme cible pour les WBS techniques
+
+**Validation**
+- les hypothèses sont explicites
+- les contraintes sont prises en compte dans les WBS techniques
+- les WBS2 à WBS7 peuvent être écrits sans contradiction
+
+---
+
+### Hypothèses principales
+
+- Le dossier vise un démonstrateur technique, pas un sonar industriel complet.
+- Les exemples doivent rester petits, lisibles et testables.
+- Le signal sonar de base est un chirp LFM.
+- Le premier cas sonar repose sur une géométrie monostatique simple.
+- Les données utilisées peuvent être simulées si aucune référence réelle n’est nécessaire.
+- Les métriques doivent rester interprétables physiquement.
+
+### Contraintes principales
+
+- Les exemples doivent rester compatibles avec les environnements disponibles dans le dépôt.
+- Le code doit pouvoir être compris sans infrastructure lourde.
+- Les tests doivent être reproductibles localement ou en CI.
+- Le niveau de détail doit rester cohérent entre Matlab, C++, Python et les notes WBS.
+- Les scripts doivent pouvoir servir de support à une démonstration orale ou documentaire.
+
+---
+
+### WBS1.4 - Environnements de test
+
+**Goal**
+Définir les environnements nécessaires à l’exécution des exemples et tests.
+
+**Tasks**
+- identifier l’environnement Matlab
+- identifier l’environnement C++
+- identifier l’environnement Python
+- identifier l’environnement CI cible
+
+**Deliverables**
+- liste des environnements
+- prérequis d’installation
+
+**Validation**
+- chaque environnement est lié à au moins un WBS technique
+- les prérequis sont suffisamment explicites pour rejouer les tests
+
+---
+
+### WBS1.5 - Critères d’acceptation
+
+**Goal**
+Définir les conditions minimales pour considérer le dossier exploitable.
+
+**Tasks**
+- définir les critères PASS / WARNING / FAIL
+- définir les critères de complétude documentaire
+- définir les critères de test minimal
+
+**Deliverables**
+- matrice de critères d’acceptation
+- règles de décision PASS / WARNING / FAIL
+
+**Validation**
+- les critères sont mesurables
+- les critères peuvent être repris dans le rapport final
+
+---
+
+### WBS1.6 - Stratégie de validation
+
+**Goal**
+Définir la logique globale de validation avant les détails IVVQ.
+
+**Tasks**
+- séparer tests unitaires, intégration et validation finale
+- définir la logique de non-régression
+- définir les métriques principales à suivre
+
+**Deliverables**
+- stratégie de validation globale
+- liste initiale des métriques
+
+**Validation**
+- la stratégie couvre Matlab, C++, Python, sonar et CI
+- les métriques sont reliées à des critères d’acceptation
+
+---
+
+### WBS1.7 - Livrables et référentiel
+
+**Goal**
+Stabiliser les livrables attendus et la version de référence.
+
+**Tasks**
+- lister les fichiers attendus
+- lister les rapports et exemples attendus
+- définir une première version du référentiel
+
+**Deliverables**
+- liste des livrables
+- version initiale du référentiel
+
+**Validation**
+- chaque livrable est rattaché à un WBS
+- le référentiel peut servir de base aux WBS suivants
+
+---
+
+## 7. Metrics
+
+| Metric | Target |
+|---|---|
+| Couverture des WBS techniques | 100% rattachés au cadrage |
+| Cas d’usage documentés | >= 3 |
+| Critères d’acceptation définis | PASS / WARNING / FAIL |
+| Environnements identifiés | Matlab, C++, Python, CI |
+| Livrables rattachés à un WBS | 100% |
+
+---
+
+## 8. Risks / Open Questions
+
+- Périmètre trop large pour un dossier démonstrateur.
+- Critères d’acceptation trop qualitatifs.
+- Environnements Matlab / C++ / Python non disponibles sur la même machine.
+- Données sonar réelles non disponibles, nécessitant des datasets simulés.
+
+---
+
+## 9. Deliverables
+
+- périmètre fonctionnel
+- cas d’usage
+- hypothèses et contraintes
+- stratégie de validation
+- critères d’acceptation
+- liste des livrables
+- référentiel initial
+
+---
+
+## 10. Exit Criteria
+
+WBS complete when:
+
+- le périmètre est défini
+- les cas d’usage sont listés
+- les hypothèses et contraintes sont explicites
+- les environnements sont identifiés
+- les critères d’acceptation sont mesurables
+- les livrables sont rattachés aux WBS techniques
+- les WBS2 à WBS7 peuvent démarrer sans ambiguïté majeure
